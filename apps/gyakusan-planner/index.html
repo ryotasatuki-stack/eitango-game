@@ -30,7 +30,7 @@ button{cursor:pointer}
 .brand h1{margin:0;font-size:clamp(20px,3.6vw,28px);line-height:1.2}
 .brand .ed{display:inline-block;margin-left:8px;font-size:12px;vertical-align:middle;background:var(--acc);color:#fff;border-radius:4px;padding:1px 8px}
 .stu{display:flex;gap:6px;align-items:center;white-space:nowrap}
-.stu select{min-height:44px;max-width:220px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px}
+.stu select{flex:1 1 auto;width:auto;min-height:44px;max-width:240px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left)) 0;background:var(--panel);border-bottom:2px solid var(--pri);scrollbar-width:none}
 .tabs button{flex:none;border:0;background:transparent;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:700;color:var(--sub);min-height:44px}
 .tabs button.on{background:var(--pri);color:var(--pri-ink)}
@@ -82,7 +82,12 @@ table input[type=number]{width:62px;min-height:40px;text-align:center;padding:4p
 .toast.show{opacity:1}
 footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:var(--sub)}
 #print{display:none}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.dlg-box{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:440px;width:100%;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg-box p{margin:0;line-height:1.7}
+.dlg-box .row{justify-content:flex-end}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:520px){.top>.stu{flex:1 1 100%}.stu>label{display:none}}
 @media (max-width:560px){.bar{grid-template-columns:3.6em minmax(0,1fr) 6.4em;font-size:13px}.kpi .v{font-size:20px}}
 /* ---- 印刷（保護者レポート） ---- */
 @media print{
@@ -158,6 +163,19 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const md = d => `${d.getMonth()+1}/${d.getDate()}`;
+/* 画面内の確認・入力ダイアログ（confirm/promptが使えない環境でも動くように） */
+function ask(msg, opt = {}){
+  return new Promise(res => {
+    const w = document.createElement('div'); w.className = 'dlg';
+    const hasIn = opt.input != null;
+    w.innerHTML = `<div class="dlg-box" role="dialog" aria-modal="true"><p>${esc(msg)}</p>${hasIn ? `<input type="text" class="dlg-in" value="${esc(opt.input)}" aria-label="${esc(msg)}">` : ''}<div class="row"><button type="button" class="btn sub" data-x="0">キャンセル</button><button type="button" class="btn${opt.danger ? ' warn' : ''}" data-x="1">${esc(opt.ok || 'OK')}</button></div></div>`;
+    document.body.appendChild(w);
+    const inp = w.querySelector('.dlg-in'); (inp || w.querySelector('[data-x="1"]')).focus();
+    const done = ok => { w.remove(); res(ok ? (hasIn ? inp.value : true) : (hasIn ? null : false)); };
+    w.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-x]'); if (b) done(b.dataset.x === '1'); else if (e.target === w) done(false); });
+    w.addEventListener('keydown', e => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter' && hasIn) done(true); });
+  });
+}
 function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2000); }
 function setPath(o, path, v){ const ks = path.split('.'); let p = o; for (let i = 0; i < ks.length - 1; i++){ p[ks[i]] ??= {}; p = p[ks[i]]; } p[ks.at(-1)] = v; }
 function getPath(o, path){ return path.split('.').reduce((p, k) => p == null ? p : p[k], o); }
@@ -525,17 +543,17 @@ function download(name, text){
 }
 function coerce(el){ return el.type === 'number' ? (el.value === '' ? '' : num(el.value)) : el.value; }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
   if (t.dataset.tab){ S.tab = t.dataset.tab; save(); render(); window.scrollTo(0, 0); return; }
   const st = cur(), act = t.dataset.act;
   if (act === 'dupRule'){ const r = clone(ruleOf(st)); r.id = uid(); r.name = r.name + '（コピー）'; S.rules.push(r); st.ruleId = r.id; save(); render(); toast('ルールを複製しました'); }
-  else if (act === 'delRule'){ if (!confirm('このルールを削除しますか？使っている生徒は先頭のルールに切り替わります。')) return; const id = ruleOf(st).id; S.rules = S.rules.filter(r => r.id !== id); S.students.forEach(s => { if (s.ruleId === id) s.ruleId = S.rules[0].id; }); save(); render(); }
+  else if (act === 'delRule'){ if (!(await ask('このルールを削除しますか？使っている生徒は先頭のルールに切り替わります。', { danger:true, ok:'実行する' }))) return; const id = ruleOf(st).id; S.rules = S.rules.filter(r => r.id !== id); S.students.forEach(s => { if (s.ruleId === id) s.ruleId = S.rules[0].id; }); save(); render(); }
   else if (act === 'print'){ $('#print').innerHTML = buildReport(st); setTimeout(() => window.print(), 50); }
   else if (act === 'copyRep') copyText(reportText(st));
   else if (act === 'export') download(`合格逆算プランナー_バックアップ_${ymd(new Date())}.json`, JSON.stringify({ app:KEY, ver:PRODUCT.ver, data:S }, null, 1));
-  else if (act === 'delStu'){ if (S.students.length <= 1){ toast('生徒が1人のときは削除できません'); return; } if (!confirm(`${st.name} さんのデータを削除しますか？`)) return; S.students = S.students.filter(s => s.id !== st.id); S.cur = S.students[0].id; save(); render(); }
-  else if (act === 'reset'){ if (!confirm('すべてのデータを消して初期状態に戻しますか？（元に戻せません）')) return; S = defaults(); save(); render(); }
+  else if (act === 'delStu'){ if (S.students.length <= 1){ toast('生徒が1人のときは削除できません'); return; } if (!(await ask(`${st.name} さんのデータを削除しますか？`, { danger:true, ok:'実行する' }))) return; S.students = S.students.filter(s => s.id !== st.id); S.cur = S.students[0].id; save(); render(); }
+  else if (act === 'reset'){ if (!(await ask('すべてのデータを消して初期状態に戻しますか？（元に戻せません）', { danger:true, ok:'実行する' }))) return; S = defaults(); save(); render(); }
 });
 document.addEventListener('change', e => {
   const el = e.target, st = cur();
@@ -558,9 +576,9 @@ document.addEventListener('input', e => {
   if (el.dataset.st) { setPath(st, el.dataset.st, el.value); save(); }
   else if (el.dataset.rule) { setPath(ruleOf(st), el.dataset.rule, el.value); save(); }
 });
-$('#addStu').addEventListener('click', () => {
+$('#addStu').addEventListener('click', async () => {
   if (TRIAL && S.students.length >= TRIAL_MAX_STUDENTS){ toast(`体験版は生徒${TRIAL_MAX_STUDENTS}人までです`); return; }
-  const name = prompt('生徒名を入力してください', ''); if (name == null) return;
+  const name = await ask('生徒名を入力してください', { input:'', ok:'追加' }); if (name == null) return;
   const s = newStudent(name.trim() || '新しい生徒', ruleOf(cur()).id); S.students.push(s); S.cur = s.id; S.tab = 'stu'; save(); render();
 });
 window.addEventListener('afterprint', () => { $('#print').innerHTML = ''; });

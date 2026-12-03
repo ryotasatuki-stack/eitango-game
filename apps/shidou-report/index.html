@@ -29,7 +29,7 @@ button{cursor:pointer}
 .brand h1{margin:0;font-size:clamp(20px,3.6vw,28px);line-height:1.2}
 .brand .ed{display:inline-block;margin-left:8px;font-size:12px;vertical-align:middle;background:var(--acc);color:#fff;border-radius:4px;padding:1px 8px}
 .stu{display:flex;gap:6px;align-items:center;white-space:nowrap}
-.stu select{min-height:44px;max-width:220px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px}
+.stu select{flex:1 1 auto;width:auto;min-height:44px;max-width:240px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left)) 0;background:var(--panel);border-bottom:2px solid var(--pri);scrollbar-width:none}
 .tabs button{flex:none;border:0;background:transparent;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:700;color:var(--sub);min-height:44px}
 .tabs button.on{background:var(--pri);color:var(--pri-ink)}
@@ -75,7 +75,12 @@ td.l,th.l{text-align:left;white-space:normal;min-width:8em}
 .toast.show{opacity:1}
 footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:var(--sub)}
 #print{display:none}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.dlg-box{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:440px;width:100%;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg-box p{margin:0;line-height:1.7}
+.dlg-box .row{justify-content:flex-end}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:520px){.top>.stu{flex:1 1 100%}.stu>label{display:none}}
 @media (max-width:480px){.seg button{font-size:11px}}
 @media print{
   @page{size:A4;margin:12mm}
@@ -145,6 +150,19 @@ const jd = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth()+1}
 const jym = ym => `${ym.slice(0, 4)}年${+ym.slice(5)}月`;
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 const hwRate = v => (HW.find(h => h[0] === v) || [])[2];
+/* 画面内の確認・入力ダイアログ（confirm/promptが使えない環境でも動くように） */
+function ask(msg, opt = {}){
+  return new Promise(res => {
+    const w = document.createElement('div'); w.className = 'dlg';
+    const hasIn = opt.input != null;
+    w.innerHTML = `<div class="dlg-box" role="dialog" aria-modal="true"><p>${esc(msg)}</p>${hasIn ? `<input type="text" class="dlg-in" value="${esc(opt.input)}" aria-label="${esc(msg)}">` : ''}<div class="row"><button type="button" class="btn sub" data-x="0">キャンセル</button><button type="button" class="btn${opt.danger ? ' warn' : ''}" data-x="1">${esc(opt.ok || 'OK')}</button></div></div>`;
+    document.body.appendChild(w);
+    const inp = w.querySelector('.dlg-in'); (inp || w.querySelector('[data-x="1"]')).focus();
+    const done = ok => { w.remove(); res(ok ? (hasIn ? inp.value : true) : (hasIn ? null : false)); };
+    w.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-x]'); if (b) done(b.dataset.x === '1'); else if (e.target === w) done(false); });
+    w.addEventListener('keydown', e => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter' && hasIn) done(true); });
+  });
+}
 function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2000); }
 
 /* ===== データ ===== */
@@ -415,7 +433,7 @@ function fb(t){ const a = document.createElement('textarea'); a.value = t; docum
 function download(name, text, type){ const u = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
 const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('[data-tab],[data-act]'); if (!t || t.tagName === 'INPUT' || t.tagName === 'SELECT') return;
   if (t.dataset.tab){ S.tab = t.dataset.tab; save(); render(); window.scrollTo(0, 0); return; }
   const st = cur(), a = t.dataset.act, r = S.draft;
@@ -431,24 +449,24 @@ document.addEventListener('click', e => {
   }
   else if (a === 'cancelEdit'){ S.draft = null; S.tab = 'list'; save(); render(); }
   else if (a === 'editRec'){ const x = S.recs.find(y => y.id === t.dataset.id); S.draft = { ...JSON.parse(JSON.stringify(x)), _edit:true }; S.tab = 'rec'; save(); render(); window.scrollTo(0, 0); }
-  else if (a === 'delRec'){ if (!confirm('この記録を削除しますか？')) return; S.recs = S.recs.filter(y => y.id !== t.dataset.id); save(); render(); }
+  else if (a === 'delRec'){ if (!(await ask('この記録を削除しますか？', { danger:true, ok:'実行する' }))) return; S.recs = S.recs.filter(y => y.id !== t.dataset.id); save(); render(); }
   else if (a === 'copyLine'){ const x = S.recs.find(y => y.id === t.dataset.id); copyText(lineText(x)); }
   else if (a === 'goYm'){ S.ym = t.dataset.v; save(); render(); }
   else if (a === 'auto'){
     const key = st.id + '|' + S.ym, m = S.monthly[key] ||= {};
-    if ((m.comment || m.goal || m.home) && !confirm('入力済みのコメントを下書きで置きかえますか？')) return;
+    if ((m.comment || m.goal || m.home) && !(await ask('入力済みのコメントを下書きで置きかえますか？', { danger:true, ok:'実行する' }))) return;
     Object.assign(m, autoComment(st, recsOf(st.id, S.ym))); save(); render(); toast('下書きを作りました（自由に編集できます）');
   }
   else if (a === 'print'){ $('#print').innerHTML = buildPrint(st); setTimeout(() => window.print(), 50); }
   else if (a === 'copyMon') copyText(monText(st));
-  else if (a === 'delStu'){ if (S.students.length <= 1){ toast('生徒が1人のときは削除できません'); return; } if (!confirm(`${st.name} さんと、その授業記録をすべて削除しますか？`)) return; S.recs = S.recs.filter(x => x.sid !== st.id); S.students = S.students.filter(s => s.id !== st.id); S.cur = S.students[0].id; S.draft = null; save(); render(); }
+  else if (a === 'delStu'){ if (S.students.length <= 1){ toast('生徒が1人のときは削除できません'); return; } if (!(await ask(`${st.name} さんと、その授業記録をすべて削除しますか？`, { danger:true, ok:'実行する' }))) return; S.recs = S.recs.filter(x => x.sid !== st.id); S.students = S.students.filter(s => s.id !== st.id); S.cur = S.students[0].id; S.draft = null; save(); render(); }
   else if (a === 'export') download(`指導報告書メーカー_バックアップ_${ymd(new Date())}.json`, JSON.stringify({ app:KEY, ver:PRODUCT.ver, data:S }), 'application/json');
   else if (a === 'csv'){
     const head = ['生徒','学年','日付','教科','単元','内容','理解度','前回宿題','小テスト','満点','がんばったこと','宿題','次回','講師メモ'];
     const rows = S.recs.slice().sort((x, y) => x.date.localeCompare(y.date)).map(x => { const s = S.students.find(y => y.id === x.sid) || {}; return [s.name, s.grade, x.date, x.subj, x.unit, x.content, x.und || '', x.hwDone, x.quiz, x.quizMax, [...(x.good || []), x.goodText].filter(Boolean).join('／'), x.hw, x.next, x.memo]; });
     download(`授業記録_${ymd(new Date())}.csv`, '﻿' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
   }
-  else if (a === 'reset'){ if (!confirm('すべてのデータを消して初期状態に戻しますか？（元に戻せません）')) return; S = defaults(); save(); render(); }
+  else if (a === 'reset'){ if (!(await ask('すべてのデータを消して初期状態に戻しますか？（元に戻せません）', { danger:true, ok:'実行する' }))) return; S = defaults(); save(); render(); }
 });
 document.addEventListener('change', e => {
   const el = e.target, st = cur();
@@ -473,9 +491,9 @@ document.addEventListener('input', e => {
   else if (el.dataset.m) { (S.monthly[st.id + '|' + S.ym] ||= {})[el.dataset.m] = el.value; save(); }
   else if (el.dataset.root && el.tagName === 'TEXTAREA') { S[el.dataset.root] = el.value; save(); }
 });
-$('#addStu').addEventListener('click', () => {
+$('#addStu').addEventListener('click', async () => {
   if (TRIAL && S.students.length >= TRIAL_MAX_STUDENTS){ toast(`体験版は生徒${TRIAL_MAX_STUDENTS}人までです`); return; }
-  const name = prompt('生徒名を入力してください', ''); if (name == null) return;
+  const name = await ask('生徒名を入力してください', { input:'', ok:'追加' }); if (name == null) return;
   const s = newStudent(name.trim() || '新しい生徒'); S.students.push(s); S.cur = s.id; S.draft = null; S.tab = 'stu'; save(); render();
 });
 window.addEventListener('afterprint', () => { $('#print').innerHTML = ''; });

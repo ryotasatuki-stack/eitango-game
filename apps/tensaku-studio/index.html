@@ -31,7 +31,7 @@ button{cursor:pointer}
 .brand h1 .pen{color:var(--red)}
 .brand .ed{display:inline-block;margin-left:8px;font-size:12px;vertical-align:middle;background:var(--red);color:#fff;border-radius:4px;padding:1px 8px}
 .docsel{display:flex;gap:6px;align-items:center;white-space:nowrap}
-.docsel select{min-height:44px;max-width:240px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px}
+.docsel select{flex:1 1 auto;width:auto;min-height:44px;max-width:260px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left)) 0;background:var(--panel);border-bottom:2px solid var(--pri);scrollbar-width:none}
 .tabs button{flex:none;border:0;background:transparent;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:700;color:var(--sub);min-height:44px}
 .tabs button.on{background:var(--pri);color:var(--pri-ink)}
@@ -101,8 +101,13 @@ td.l,th.l{text-align:left;white-space:normal}
 .toast.show{opacity:1}
 footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:var(--sub)}
 #print{display:none}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.dlg-box{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:440px;width:100%;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg-box p{margin:0;line-height:1.7}
+.dlg-box .row{justify-content:flex-end}
 .sticky{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:520px){.top>.docsel{flex:1 1 100%}.docsel>label{display:none}}
 @media (max-width:560px){.ri .opts{grid-template-columns:repeat(2,minmax(0,1fr))}.ms-view{font-size:16px}}
 @media print{
   @page{size:A4;margin:12mm}
@@ -191,6 +196,19 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const jdate = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
 const CIRC = n => n <= 20 ? String.fromCharCode(0x2460 + n - 1) : `(${n})`;
+/* 画面内の確認・入力ダイアログ（confirm/promptが使えない環境でも動くように） */
+function ask(msg, opt = {}){
+  return new Promise(res => {
+    const w = document.createElement('div'); w.className = 'dlg';
+    const hasIn = opt.input != null;
+    w.innerHTML = `<div class="dlg-box" role="dialog" aria-modal="true"><p>${esc(msg)}</p>${hasIn ? `<input type="text" class="dlg-in" value="${esc(opt.input)}" aria-label="${esc(msg)}">` : ''}<div class="row"><button type="button" class="btn sub" data-x="0">キャンセル</button><button type="button" class="btn${opt.danger ? ' warn' : ''}" data-x="1">${esc(opt.ok || 'OK')}</button></div></div>`;
+    document.body.appendChild(w);
+    const inp = w.querySelector('.dlg-in'); (inp || w.querySelector('[data-x="1"]')).focus();
+    const done = ok => { w.remove(); res(ok ? (hasIn ? inp.value : true) : (hasIn ? null : false)); };
+    w.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-x]'); if (b) done(b.dataset.x === '1'); else if (e.target === w) done(false); });
+    w.addEventListener('keydown', e => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter' && hasIn) done(true); });
+  });
+}
 function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2000); }
 
 /* ===== データ ===== */
@@ -511,7 +529,7 @@ document.addEventListener('selectionchange', () => { if (document.activeElement?
 document.addEventListener('mouseup', e => { if (e.target.id === 'penText') readSel(); });
 document.addEventListener('keyup', e => { if (e.target.id === 'penText') readSel(); });
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
   if (t.dataset.tab){ S.tab = t.dataset.tab; save(); render(); window.scrollTo(0, 0); return; }
   const d = cur(), a = t.dataset.act;
@@ -539,16 +557,16 @@ document.addEventListener('click', e => {
   else if (a === 'copyOut') copyText(outText(d));
   else if (a === 'done'){ d.status = '納品済'; save(); render(); toast('納品済にしました'); }
   else if (a === 'newVer'){
-    if (!confirm('今の原稿と評価を記録し、書き直した原稿（次の稿）を貼り付けられるようにします。赤ペンコメントは新しい稿では空になります。')) return;
+    if (!(await ask('今の原稿と評価を記録し、書き直した原稿（次の稿）を貼り付けられるようにします。赤ペンコメントは新しい稿では空になります。', { danger:true, ok:'実行する' }))) return;
     d.history.push({ at:Date.now(), text:d.text, metrics:analyze(d).metrics, total:rated(d) ? total(d) : null });
     d.text = ''; d.comments = []; d.rub = {}; d.good = d.improve = d.rewrite = ''; d.title = d.title.replace(/第\d+稿/, '') + `第${d.history.length + 1}稿`; d.status = '添削中';
     save(); render(); toast('新しい稿を始めました');
   }
   else if (a === 'open'){ S.cur = t.dataset.id; S.tab = 'ms'; save(); render(); }
-  else if (a === 'delDoc'){ if (S.docs.length <= 1){ toast('原稿が1件のときは削除できません'); return; } if (!confirm(`「${d.title}」を削除しますか？`)) return; S.docs = S.docs.filter(x => x.id !== d.id); S.cur = S.docs[0].id; save(); render(); }
-  else if (a === 'bankReset'){ if (!confirm('定型文を最初の状態に戻しますか？')) return; S.bank = JSON.parse(JSON.stringify(BANK0)); save(); render(); }
+  else if (a === 'delDoc'){ if (S.docs.length <= 1){ toast('原稿が1件のときは削除できません'); return; } if (!(await ask(`「${d.title}」を削除しますか？`, { danger:true, ok:'実行する' }))) return; S.docs = S.docs.filter(x => x.id !== d.id); S.cur = S.docs[0].id; save(); render(); }
+  else if (a === 'bankReset'){ if (!(await ask('定型文を最初の状態に戻しますか？', { danger:true, ok:'実行する' }))) return; S.bank = JSON.parse(JSON.stringify(BANK0)); save(); render(); }
   else if (a === 'export') download(`赤ペン添削スタジオ_バックアップ_${ymd(new Date())}.json`, JSON.stringify({ app:KEY, ver:PRODUCT.ver, data:S }));
-  else if (a === 'reset'){ if (!confirm('すべてのデータを消して初期状態に戻しますか？（元に戻せません）')) return; S = defaults(); save(); render(); }
+  else if (a === 'reset'){ if (!(await ask('すべてのデータを消して初期状態に戻しますか？（元に戻せません）', { danger:true, ok:'実行する' }))) return; S = defaults(); save(); render(); }
 });
 document.addEventListener('change', e => {
   const el = e.target, d = cur();

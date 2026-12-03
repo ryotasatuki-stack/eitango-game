@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英単語ラリー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 部活の朝練のように、短く元気よく。でも結果は正直に。
+IDEA: 教室の黒板。チョークで書いた単語を、4つの答えから素早く選ぶ。
+PICTURE: 黒板いっぱいの大きな英単語と、その下の4枚のチョーク札。
+COLOUR and TYPE: 黒板の緑 #1e3b2c・チョークの白・黄 #f4d35e・桃 #ff8fa3。見出しと単語は Klee One、その他は Zen Maru Gothic。
+LAYOUT: 上に残り時間とスコア、中央に単語、下に2×2の答え。600px以下でも同じ並びで縦に詰める。
+*/
+:root{color-scheme:dark;--bg:#1e3b2c;--bg2:#173023;--ink:#f3f1e7;--sub:#b9c7b8;--line:rgba(243,241,231,.22);--yel:#f4d35e;--pink:#ff8fa3;--ok:#8fe3a8;--wood:#8a5a32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;min-height:100vh;
+ background-image:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.06),transparent 55%),radial-gradient(ellipse at 80% 90%,rgba(0,0,0,.25),transparent 60%)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer;border-radius:10px;border:2px solid var(--line);background:transparent;padding:8px 16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.chalk{font-family:"Klee One","Zen Maru Gothic",serif;font-weight:600}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 64px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:0 0 8px}
+.muted{color:var(--sub);font-size:14px}
+.tray{height:12px;background:var(--wood);border-radius:3px;margin:18px 0 0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#home .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+.stats{display:flex;gap:18px;flex-wrap:wrap}
+.stat b{display:block;font-size:clamp(28px,5vw,40px);line-height:1;color:var(--yel);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--sub)}
+.board{border:10px solid #5d3c22;border-radius:6px;background:var(--bg2);padding:clamp(14px,3vw,24px);margin-top:18px;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0 6px}
+.lv button{padding:6px 8px;line-height:1.25;font-size:14px}
+.lv button small{display:block;color:var(--sub);font-size:13px}
+.lv button.on{border-color:var(--yel);background:rgba(244,211,94,.12)}
+.range{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.range input{width:5.5em;min-height:44px;font-size:16px;padding:6px 10px;border-radius:8px;border:2px solid var(--line);background:transparent}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.modes button{text-align:left;padding:12px 14px;border-color:rgba(243,241,231,.4)}
+.modes button b{display:block;font-size:17px}
+.modes button span{font-size:13px;color:var(--sub)}
+.modes button.go{border-color:var(--yel)}
+.modes button:disabled{opacity:.45;cursor:default}
+.best{margin-top:10px;font-size:14px;color:var(--sub)}
+@media(max-width:600px){#home .top{grid-template-columns:minmax(0,1fr)}.modes{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap" id="home">
+ <div class="top">
+  <div><h1 class="chalk">英単語ラリー</h1><p class="muted" style="margin:6px 0 0">4択でテンポよく。間違えた単語は、忘れかけたころにまた出てきます。</p></div>
+  <div class="stats"><div class="stat"><b id="stLearned">0</b><span>覚えた語</span></div><div class="stat"><b id="stDue">0</b><span>今日の復習</span></div><div class="stat"><b id="stRate">–</b><span>正答率</span></div></div>
+ </div>
+ <section class="board" aria-labelledby="lvh">
+  <h2 id="lvh" class="chalk">どこから出題する？</h2>
+  <div class="lv" id="lv"></div>
+  <div class="range"><label class="muted" for="rf">番号で指定</label><input id="rf" inputmode="numeric" aria-label="最初の番号"><span>〜</span><input id="rt" inputmode="numeric" aria-label="最後の番号"><span class="muted" id="rinfo"></span></div>
+  <div class="modes">
+   <button class="go" data-mode="speed"><b>スピード4択</b><span>60秒で英語→意味。速いほど高得点</span></button>
+   <button data-mode="rev"><b>意味→英語</b><span>日本語を見て英単語を選ぶ（20問）</span></button>
+   <button data-mode="due" id="dueBtn"><b>今日の復習</b><span id="dueTxt">忘れかけた単語だけ</span></button>
+  </div>
+  <p class="best" id="best"></p>
+  <div class="tray" aria-hidden="true"></div>
+ </section>
+ <p class="muted" style="margin-top:20px">単語データ：mGSL（CC BY-SA 4.0）と EJDICT（CC0）から作った4,800語。復習の間隔は ts-fsrs（MIT）で計算しています。<span id="loadInfo"></span></p>
+</main>
+
+<style>
+#play{display:none}
+.hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.timer{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--yel);width:100%;transition:width .2s linear}
+.score{font-variant-numeric:tabular-nums;font-size:20px;white-space:nowrap}
+.score small{color:var(--pink);font-size:14px;margin-left:6px}
+.card{position:relative;text-align:center;padding:clamp(28px,7vw,64px) 12px clamp(20px,5vw,40px);margin-top:16px;border:10px solid #5d3c22;border-radius:6px;background:var(--bg2);box-shadow:inset 0 0 50px rgba(0,0,0,.35)}
+.word{font-size:clamp(40px,10vw,76px);line-height:1.1;overflow-wrap:anywhere}
+.word.ja{font-size:clamp(28px,6.5vw,46px)}
+.qn{position:absolute;left:14px;top:10px;font-size:13px;color:var(--sub)}
+.say{position:absolute;right:10px;top:8px;min-height:36px;padding:4px 12px;font-size:13px;border-width:1px}
+.fb{min-height:3.4em;margin-top:10px;font-size:15px;color:var(--sub)}
+.fb b{color:var(--ink)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.choices button{min-height:68px;font-size:clamp(16px,3.6vw,20px);line-height:1.35;border-color:rgba(243,241,231,.45);text-align:left;padding:10px 14px;display:flex;gap:10px;align-items:center}
+.choices button kbd{font:13px/1 "Zen Maru Gothic",sans-serif;color:var(--sub);border:1px solid var(--line);border-radius:4px;padding:3px 6px;flex:none}
+.choices button.ok{border-color:var(--ok);background:rgba(143,227,168,.16)}
+.choices button.ng{border-color:var(--pink);background:rgba(255,143,163,.14)}
+.next{margin-top:12px;width:100%;border-color:var(--yel);display:none}
+.quit{border-width:1px;min-height:40px;padding:4px 12px;font-size:14px}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:none}}
+.card.hit{animation:pop .25s ease-out}
+</style>
+<main class="wrap" id="play" aria-live="polite">
+ <div class="hud"><button class="quit" id="quit">やめる</button><div class="timer" id="timer" aria-hidden="true"><i></i></div><div class="score"><span id="sc">0</span><small id="combo"></small></div></div>
+ <div class="card" id="card"><span class="qn" id="qn"></span><button class="say" id="say">発音</button><div class="word chalk" id="word"></div><div class="fb" id="fb"></div></div>
+ <div class="choices" id="choices"></div>
+ <button class="next" id="next">次へ（Enter）</button>
+</main>
+
+<style>
+#result{display:none}
+.big{font-size:clamp(56px,12vw,96px);line-height:1;color:var(--yel);font-variant-numeric:tabular-nums}
+.res-row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 18px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:500}
+td.n{color:var(--sub);text-align:right;width:4em;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts button:first-child{border-color:var(--yel)}
+</style>
+<main class="wrap" id="result">
+ <h1 class="chalk" id="rTitle">おつかれさま</h1>
+ <div class="res-row"><div><div class="big" id="rScore">0</div><span class="muted">点</span></div><div><b id="rAcc" style="font-size:24px"></b><br><span class="muted">正解</span></div><div id="rBest" class="muted"></div></div>
+ <section class="board"><h2 class="chalk">間違えた単語</h2><div id="rMiss"></div><div class="tray" aria-hidden="true"></div></section>
+ <div class="acts"><button id="again">もう一度</button><button id="missOnly">間違えた単語だけ</button><button id="toHome">ホームへ</button></div>
+</main>
+
+<script src="lib/cloudsync.js"></script>
+<script src="vendor/ts-fsrs-6.0.1.umd.js"></script>
+<script>
+{
+const KEY = 'eitango-rally-v1';
+const LV = 400, SPEED_SEC = 60, REV_N = 20, DUE_MAX = 30;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const F = window.FSRS, sched = F ? F.fsrs(F.generatorParameters({ request_retention: 0.9, enable_fuzz: true })) : null;
+let W = [];                 // [英単語, 意味, 補足]（番号＝配列の位置＋1）
+let S;                      // 保存する状態
+let G = null;               // 遊んでいる最中の状態
+
+function fresh(){ return { v: 1, from: 1, to: LV, cards: {}, best: {}, total: 0, correct: 0, sound: false }; }
+function load(){ try { S = JSON.parse(__cs.read(KEY)); } catch (e){ S = null; } if (!S || !S.cards) S = fresh(); }
+function save(){ try { __cs.write(KEY, S); } catch (e){} }
+
+/* ---- 復習の記録（ts-fsrs のカードを短い配列で保存） ---- */
+const pack = c => [Math.round(+new Date(c.due) / 60000), +c.stability.toFixed(4), +c.difficulty.toFixed(4), c.scheduled_days, c.reps, c.lapses, c.learning_steps ?? 0, c.state, c.last_review ? Math.round(+new Date(c.last_review) / 60000) : 0];
+const unpack = a => ({ due: new Date(a[0] * 60000), stability: a[1], difficulty: a[2], elapsed_days: 0, scheduled_days: a[3], reps: a[4], lapses: a[5], learning_steps: a[6], state: a[7], last_review: a[8] ? new Date(a[8] * 60000) : undefined });
+function review(i, rating){
+  if (!sched) return;
+  const now = new Date(), a = S.cards[i];
+  const card = a ? unpack(a) : F.createEmptyCard(now);
+  try { S.cards[i] = pack(sched.next(card, now, rating).card); } catch (e){ console.error(e); }
+}
+const dueList = () => { const now = Date.now() / 60000; return Object.entries(S.cards).filter(([, a]) => a[0] <= now).sort((x, y) => x[1][0] - y[1][0]).map(([i]) => +i); };
+const learned = () => Object.values(S.cards).filter(a => a[7] === 2).length;
+
+/* ---- ホーム ---- */
+function clampRange(){ const n = W.length || 4800; S.from = Math.max(1, Math.min(n, S.from | 0 || 1)); S.to = Math.max(S.from, Math.min(n, S.to | 0 || S.from)); }
+function home(){
+  show('home'); clampRange();
+  const n = W.length, lvs = Math.ceil(n / LV);
+  $('#lv').innerHTML = Array.from({ length: lvs }, (_, k) => { const a = k * LV + 1, b = Math.min(n, (k + 1) * LV); return `<button data-lv="${k}" class="${S.from === a && S.to === b ? 'on' : ''}">Lv${k + 1}<small>${a}–${b}</small></button>`; }).join('');
+  $('#rf').value = S.from; $('#rt').value = S.to;
+  $('#rinfo').textContent = `${S.to - S.from + 1}語`;
+  const due = dueList().length;
+  $('#stLearned').textContent = learned(); $('#stDue').textContent = due;
+  $('#stRate').textContent = S.total ? Math.round(S.correct / S.total * 100) + '%' : '–';
+  $('#dueBtn').disabled = !due; $('#dueTxt').textContent = due ? `忘れかけた ${Math.min(due, DUE_MAX)} 語を復習` : '今日の分は終わり。また明日';
+  const bk = `${S.from}-${S.to}`; $('#best').textContent = S.best[bk] ? `この範囲のスピード4択ベスト：${S.best[bk]}点` : '';
+}
+function show(id){ for (const s of ['home', 'play', 'result']) $('#' + s).style.display = s === id ? 'block' : 'none'; scrollTo(0, 0); }
+
+/* ---- 出題 ---- */
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function options(i, dir){
+  const key = dir === 'en' ? 1 : 0, used = new Set([W[i][key]]), out = [i];
+  const lo = Math.max(0, i - 300), hi = Math.min(W.length - 1, i + 300);
+  for (let t = 0; out.length < 4 && t < 200; t++){ const j = lo + rnd(hi - lo + 1); if (!used.has(W[j][key])){ used.add(W[j][key]); out.push(j); } }
+  return shuffle(out);
+}
+function start(mode, list){
+  const pool = list || (mode === 'due' ? dueList().slice(0, DUE_MAX) : shuffle(Array.from({ length: S.to - S.from + 1 }, (_, k) => S.from - 1 + k)));
+  if (!pool.length) return;
+  G = { mode, pool, qs: mode === 'rev' ? pool.slice(0, REV_N) : pool, k: 0, score: 0, combo: 0, ok: 0, n: 0, miss: [], t0: 0, end: mode === 'speed' ? Date.now() + SPEED_SEC * 1000 : 0, lock: false, timer: null };
+  $('#sc').textContent = '0'; $('#combo').textContent = ''; $('#timer i').style.width = '100%';
+  show('play'); $('#timer').style.visibility = mode === 'speed' ? 'visible' : 'hidden';
+  if (G.end) G.timer = setInterval(tick, 200);
+  ask();
+}
+function tick(){
+  const left = G.end - Date.now(); $('#timer i').style.width = Math.max(0, left / (SPEED_SEC * 1000) * 100) + '%';
+  if (left <= 0 && !G.lock) finish();
+}
+function ask(){
+  if (G.k >= G.qs.length){ if (G.mode === 'speed'){ G.qs = shuffle(G.pool.slice()); G.k = 0; } else return finish(); }
+  const i = G.qs[G.k], dir = G.mode === 'rev' ? 'ja' : 'en';
+  G.cur = { i, dir, opts: options(i, dir) }; G.t0 = Date.now(); G.lock = false;
+  const w = $('#word'); w.textContent = dir === 'en' ? W[i][0] : W[i][1]; w.classList.toggle('ja', dir === 'ja');
+  $('#qn').textContent = `No.${i + 1}` + (G.mode === 'speed' ? '' : `　${G.k + 1}/${G.qs.length}`);
+  $('#say').style.display = dir === 'en' ? '' : 'none';
+  $('#fb').textContent = '';
+  $('#choices').innerHTML = G.cur.opts.map((j, n) => `<button data-c="${n}"><kbd>${n + 1}</kbd><span>${esc(dir === 'en' ? W[j][1] : W[j][0])}</span></button>`).join('');
+  $('#next').style.display = 'none';
+  if (S.sound && dir === 'en') speak(W[i][0]);
+}
+function answer(n){
+  if (!G || G.lock) return; G.lock = true;
+  const { i, opts, dir } = G.cur, right = opts[n] === i, sec = (Date.now() - G.t0) / 1000;
+  const btns = [...document.querySelectorAll('#choices button')];
+  btns[opts.indexOf(i)].classList.add('ok'); if (!right) btns[n].classList.add('ng');
+  G.n++; S.total++;
+  if (right){
+    G.ok++; S.correct++; G.combo++;
+    const pts = G.mode === 'speed' ? 10 + Math.max(0, Math.round((3 - sec) * 5)) + Math.min(G.combo - 1, 10) * 2 : 10;
+    G.score += pts; review(i, sec < 3 ? F?.Rating.Good : F?.Rating.Hard);
+    $('#card').classList.remove('hit'); void $('#card').offsetWidth; $('#card').classList.add('hit');
+    $('#fb').innerHTML = `<b>正解 +${pts}</b>　${esc(W[i][2] || '')}`;
+  } else {
+    G.combo = 0; G.miss.push(i); review(i, F?.Rating.Again);
+    $('#fb').innerHTML = `正解は <b>${esc(dir === 'en' ? W[i][1] : W[i][0])}</b>　${esc(W[i][2] || '')}`;
+  }
+  $('#sc').textContent = G.score; $('#combo').textContent = G.combo > 1 ? `${G.combo}連続` : '';
+  save(); G.k++;
+  if (right) setTimeout(() => { if (G && G.lock && $('#play').style.display === 'block') ask(); }, G.mode === 'speed' ? 450 : 800);
+  else { $('#next').style.display = 'block'; if (G.end) G.end += 1500; }
+}
+function finish(){
+  if (!G) return; clearInterval(G.timer); const g = G; G = null;
+  const bk = `${S.from}-${S.to}`;
+  let msg = '';
+  if (g.mode === 'speed'){ if (g.score > (S.best[bk] || 0)){ if (S.best[bk]) msg = `ベスト更新（前回 ${S.best[bk]}点）`; S.best[bk] = g.score; } else msg = `ベスト ${S.best[bk]}点`; }
+  save(); show('result');
+  $('#rTitle').textContent = g.mode === 'due' ? '復習おわり' : g.mode === 'rev' ? '意味→英語 おわり' : 'タイムアップ';
+  $('#rScore').textContent = g.score; $('#rAcc').textContent = `${g.ok} / ${g.n}`; $('#rBest').textContent = msg;
+  const miss = [...new Set(g.miss)];
+  $('#rMiss').innerHTML = miss.length ? `<table><thead><tr><th>No.</th><th>英単語</th><th>意味</th></tr></thead><tbody>${miss.map(i => `<tr><td class="n">${i + 1}</td><td class="chalk" style="font-size:18px">${esc(W[i][0])}</td><td>${esc(W[i][1])}<br><span class="muted">${esc(W[i][2] || '')}</span></td></tr>`).join('')}</tbody></table>` : '<p class="muted">全部正解。次の範囲へ進もう。</p>';
+  $('#missOnly').disabled = !miss.length; last = { mode: g.mode, miss };
+}
+let last = null;
+function speak(t){ try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e){} }
+
+/* ---- 操作 ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lv){ const k = +b.dataset.lv; S.from = k * LV + 1; S.to = Math.min(W.length, (k + 1) * LV); save(); home(); return; }
+  if (b.dataset.mode){ if (W.length) start(b.dataset.mode); return; }
+  if (b.dataset.c){ answer(+b.dataset.c); return; }
+  if (b.id === 'next'){ ask(); return; }
+  if (b.id === 'say'){ S.sound = !S.sound; save(); b.textContent = S.sound ? '発音 ON' : '発音'; if (S.sound && G) speak(W[G.cur.i][0]); return; }
+  if (b.id === 'quit'){ finish(); return; }
+  if (b.id === 'again'){ start(last?.mode || 'speed'); return; }
+  if (b.id === 'missOnly'){ if (last?.miss.length) start(last.mode === 'rev' ? 'rev' : 'due', shuffle(last.miss.slice())); return; }
+  if (b.id === 'toHome'){ home(); return; }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'rf' || e.target.id === 'rt'){ S.from = +$('#rf').value; S.to = +$('#rt').value; clampRange(); save(); home(); }
+});
+document.addEventListener('keydown', e => {
+  if ($('#play').style.display !== 'block' || e.target.tagName === 'INPUT') return;
+  if (/^[1-4]$/.test(e.key)) answer(+e.key - 1);
+  else if (e.key === 'Enter' && $('#next').style.display === 'block') ask();
+});
+
+load(); $('#say').textContent = S.sound ? '発音 ON' : '発音'; show('home');
+$('#loadInfo').textContent = '　単語を読み込み中…';
+fetch('data/words.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  W = d; $('#loadInfo').textContent = ''; home();
+  __cs.start(KEY, () => { load(); if ($('#home').style.display === 'block') home(); });
+}).catch(() => { $('#loadInfo').textContent = '　単語データを読み込めませんでした。ページを開き直してください。'; });
+if (!F) $('#loadInfo').textContent += '　（復習機能のライブラリを読み込めませんでした）';
+}
+</script>
+</body>
+</html>

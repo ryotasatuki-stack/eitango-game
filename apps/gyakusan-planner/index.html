@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>合格逆算プランナー｜高校受験</title>
+<style>
+/* 合格逆算プランナー — 個別指導ラボ シリーズ
+   単一HTML・オフライン動作・データは端末内（localStorage）のみ */
+:root{
+  --bg:#f3f5f8;--panel:#fff;--ink:#18212c;--sub:#566273;--line:#d5dce5;
+  --pri:#1c4f80;--pri-ink:#fff;--soft:#e4edf7;--acc:#b85400;--acc-soft:#fdeedd;
+  --ok:#0b7a55;--ok-soft:#ddf3ea;--ng:#b3261e;--ng-soft:#fbe5e3;
+  --ph1:#3a78c9;--ph2:#d98a00;--ph3:#c0392b;
+  --f:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#11161d;--panel:#19212b;--ink:#e6ebf1;--sub:#9eabbb;--line:#2c3744;
+  --pri:#7fb4e6;--pri-ink:#0f1620;--soft:#1b2a3b;--acc:#ffa24d;--acc-soft:#3a2612;
+  --ok:#4fd1a0;--ok-soft:#12352a;--ng:#ff8a80;--ng-soft:#3d1a18;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--f);padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px max(16px,env(safe-area-inset-left)) 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand .series{display:block;font-size:12px;letter-spacing:.12em;color:var(--sub)}
+.brand h1{margin:0;font-size:clamp(20px,3.6vw,28px);line-height:1.2}
+.brand .ed{display:inline-block;margin-left:8px;font-size:12px;vertical-align:middle;background:var(--acc);color:#fff;border-radius:4px;padding:1px 8px}
+.stu{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.stu select{min-height:44px;max-width:220px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left)) 0;background:var(--panel);border-bottom:2px solid var(--pri);scrollbar-width:none}
+.tabs button{flex:none;border:0;background:transparent;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:700;color:var(--sub);min-height:44px}
+.tabs button.on{background:var(--pri);color:var(--pri-ink)}
+.tabs button .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;margin-right:6px}
+main{max-width:1040px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-left)) 40px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.card h2{margin:0;font-size:18px}
+.card h3{margin:4px 0 0;font-size:15px;color:var(--sub)}
+.lead{margin:0;color:var(--sub);font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--sub)}
+label.f>span{font-weight:700}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-size:16px}
+textarea{min-height:110px;line-height:1.7}
+.btn{white-space:nowrap;border:0;border-radius:8px;background:var(--pri);color:var(--pri-ink);font-weight:700;padding:10px 18px;min-height:44px}
+.btn.sub{background:transparent;color:var(--pri);border:1.5px solid var(--pri)}
+.btn.warn{background:transparent;color:var(--ng);border:1.5px solid var(--ng)}
+.btn.sm{padding:6px 12px;min-height:38px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{font-size:13px;color:var(--sub);margin:0}
+.banner{border:1.5px solid var(--acc);background:var(--acc-soft);border-radius:10px;padding:10px 14px;font-size:14px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:center;white-space:nowrap}
+th{color:var(--sub);font-weight:700;font-size:13px}
+td.l,th.l{text-align:left}
+table input[type=number]{width:62px;min-height:40px;text-align:center;padding:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.kpi .lab{font-size:12px;color:var(--sub)}
+.kpi .v{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi .v small{font-size:13px;font-weight:400;color:var(--sub)}
+.kpi.hi{border-color:var(--acc);background:var(--acc-soft)}
+.kpi.ok{border-color:var(--ok);background:var(--ok-soft)}
+.kpi.ng{border-color:var(--ng);background:var(--ng-soft)}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;color:#fff}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 7.5em;gap:8px;align-items:center;font-size:14px}
+.track{position:relative;height:18px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;left:0;background:var(--pri);opacity:.85}
+.track b{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,var(--acc) 0 3px,transparent 3px 6px);border-left:2px solid var(--acc)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.insight{border-left:4px solid var(--acc);padding:6px 12px;background:var(--acc-soft);border-radius:0 8px 8px 0;font-size:14px}
+.phase{display:grid;gap:4px;border:1px solid var(--line);border-left-width:6px;border-radius:8px;padding:10px 12px}
+.phase ul{margin:0;padding-left:1.2em;font-size:14px}
+.week.done td{opacity:.55}
+.chk{width:24px;height:24px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;font-size:14px}
+.toast.show{opacity:1}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:var(--sub)}
+#print{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:560px){.bar{grid-template-columns:3.6em minmax(0,1fr) 6.4em;font-size:13px}.kpi .v{font-size:20px}}
+/* ---- 印刷（保護者レポート） ---- */
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;color:#000;font-size:10.5pt}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  .rp h1{font-size:17pt;margin:0 0 2mm;border-bottom:2.5pt solid #1c4f80;padding-bottom:2mm}
+  .rp h2{font-size:12pt;margin:5mm 0 2mm;padding-left:2.5mm;border-left:3pt solid #1c4f80}
+  .rp .meta{display:flex;justify-content:space-between;font-size:9.5pt;color:#333}
+  .rp table{width:100%;border-collapse:collapse;font-size:9.5pt}
+  .rp th,.rp td{border:0.6pt solid #888;padding:1.4mm 2mm;text-align:center}
+  .rp th{background:#e9f0f7}
+  .rp .cm{border:0.8pt solid #888;min-height:28mm;padding:3mm;white-space:pre-wrap}
+  .rp .disc{font-size:8pt;color:#444;margin-top:4mm}
+  .rp .wm{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:60pt;color:rgba(0,0,0,.08);transform:rotate(-20deg)}
+  .rp .ins{border:0.8pt solid #b85400;background:#fdf3e6;padding:2mm 3mm;font-size:9.5pt}
+  .rp svg{width:100%;height:auto}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="series" id="series"></span><h1 id="title"></h1></div>
+  <div class="stu">
+    <label for="stuSel" class="note">生徒</label>
+    <select id="stuSel"></select>
+    <button class="btn sm" id="addStu" type="button">＋生徒</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs" aria-label="画面の切り替え"></nav>
+<main id="main"></main>
+<footer id="foot"></footer>
+<div id="print" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+/* ===== 販売設定（ここだけ書き換えれば出品用に調整できます） ===== */
+const PRODUCT = { name:'合格逆算プランナー', series:'個別指導ラボ', ver:'1.0.0', seller:'（販売者名）', contact:'（お問い合わせ先）' };
+const EDITION = 'full';            // build.sh が体験版では 'trial' に置き換えます
+const TRIAL = EDITION !== 'full';
+const TRIAL_MAX_STUDENTS = 1;
+const KEY = 'gyakusan-planner-v1';
+
+const S5 = ['国語','数学','英語','理科','社会'];
+const S4 = ['音楽','美術','保健体育','技術・家庭'];
+const S9 = [...S5, ...S4];
+const PRESETS = [
+  { id:'tokyo', name:'東京都立 一般（5教科）の配点例', grades:{1:0,2:0,3:1}, w5:1, w4:2, naishinPts:300, examEach:100, examPts:700, otherLabel:'ESAT-J', otherPts:20,
+    note:'中3の評定のみ／5教科×1・実技4教科×2（換算内申65）→調査書点300、学力検査500点→700点、ESAT-J 20点の計1020点。年度で変わるため、必ず最新の入学者選抜実施要綱で確認してください。' },
+  { id:'senior', name:'汎用：中3重視（1:1:2）・実技2倍', grades:{1:1,2:1,3:2}, w5:1, w4:2, naishinPts:300, examEach:100, examPts:500, otherLabel:'その他加点', otherPts:0,
+    note:'学年の重み・倍率・配点は、志望する都道府県の要項に合わせて書き換えて使います。' },
+  { id:'even', name:'汎用：3年間均等・倍率なし', grades:{1:1,2:1,3:1}, w5:1, w4:1, naishinPts:135, examEach:100, examPts:500, otherLabel:'その他加点', otherPts:0,
+    note:'素内申（9教科×5段階×3学年＝135点）をそのまま使う方式の例です。' }
+];
+const PHASES = [
+  { k:'base', name:'基礎固め', color:'var(--ph1)', share:.4, acts:['苦手単元を洗い出し、教科書レベルの穴を先に埋める','計算・漢字・英単語を毎日10〜15分のドリルで固定化','模試の誤答を単元別に整理し、優先順位をつける'] },
+  { k:'prac', name:'実戦演習', color:'var(--ph2)', share:.4, acts:['公立入試の過去問を大問別に演習（配点の大きい大問から）','時間を計って解き、大問ごとの目安時間をつかむ','間違いノートで同じミスの再発を防ぐ'] },
+  { k:'final', name:'直前仕上げ', color:'var(--ph3)', share:.2, acts:['過去問・予想問題を本番と同じ時間で通し演習（週2回以上）','頻出の暗記事項と公式を総点検','起床・学習の時刻を本番に合わせ、体調を整える'] }
+];
+const TABS = [['rule','入試ルール'],['stu','生徒・成績'],['res','逆算結果'],['plan','学習計画'],['rep','保護者レポート'],['set','設定・保存']];
+
+/* ===== ユーティリティ ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+const r1 = n => Math.round(n * 10) / 10;
+const half = n => Math.round(n * 2) / 2;
+const clone = o => JSON.parse(JSON.stringify(o));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const md = d => `${d.getMonth()+1}/${d.getDate()}`;
+function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2000); }
+function setPath(o, path, v){ const ks = path.split('.'); let p = o; for (let i = 0; i < ks.length - 1; i++){ p[ks[i]] ??= {}; p = p[ks[i]]; } p[ks.at(-1)] = v; }
+function getPath(o, path){ return path.split('.').reduce((p, k) => p == null ? p : p[k], o); }
+
+/* ===== データ ===== */
+function nextExamDate(){ const t = new Date(); const y = t.getMonth() >= 3 ? t.getFullYear() + 1 : t.getFullYear(); return `${y}-03-04`; }
+function blankGrades(v){ const g = {}; for (const y of [1,2,3]){ g[y] = {}; for (const s of S9) g[y][s] = v; } return g; }
+function newStudent(name, ruleId){
+  return { id:uid(), name:name || '新しい生徒', school:'', ruleId, target:0, safety:0, other:0, examDate:nextExamDate(),
+    grades:blankGrades(3), mock:Object.fromEntries(S5.map(s => [s, 50])), hoursW:2, hoursH:5, done:{}, comment:'', homeNote:'' };
+}
+function sampleStudent(ruleId){
+  const s = newStudent('サンプル一郎', ruleId);
+  Object.assign(s, { school:'〇〇高校（普通科）', target:700, safety:20, other:14, hoursW:2, hoursH:5,
+    comment:'理科・社会は暗記分野の取りこぼしが目立ちます。冬休みは理社の基礎固めを最優先にし、1月から過去問演習に移ります。数学は大問1・2の計算と小問集合で確実に得点できるよう、毎日10分の計算練習を続けましょう。',
+    homeNote:'ご家庭では、スマートフォンの利用時間を決めて学習時間を確保できるよう声かけをお願いします。' });
+  s.grades[1] = {国語:3,数学:3,英語:4,理科:3,社会:3,音楽:3,美術:3,保健体育:4,'技術・家庭':3};
+  s.grades[2] = {国語:4,数学:3,英語:4,理科:3,社会:3,音楽:3,美術:3,保健体育:4,'技術・家庭':4};
+  s.grades[3] = {国語:4,数学:3,英語:4,理科:3,社会:4,音楽:4,美術:3,保健体育:3,'技術・家庭':4};
+  s.mock = {国語:70,数学:55,英語:65,理科:50,社会:60};
+  return s;
+}
+function defaults(){
+  const rules = PRESETS.map(p => ({ ...clone(p) }));
+  const s = sampleStudent('tokyo');
+  return { rules, students:[s], cur:s.id, tab:'res', org:'', teacher:'' };
+}
+let S;
+function load(){
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
+  if (!S || !Array.isArray(S.students) || !Array.isArray(S.rules)) S = defaults();
+  if (!S.students.length){ const s = sampleStudent(S.rules[0].id); S.students.push(s); S.cur = s.id; }
+}
+let saveWarned = false;
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ if (!saveWarned){ saveWarned = true; toast('この環境では保存できません。「設定・保存」からバックアップを書き出してください'); } }
+}
+const cur = () => S.students.find(s => s.id === S.cur) || S.students[0];
+const ruleOf = st => S.rules.find(r => r.id === st.ruleId) || S.rules[0];
+
+/* ===== 計算 ===== */
+function calc(st){
+  const R = ruleOf(st);
+  let raw = 0, max = 0;
+  for (const y of [1,2,3]){
+    const w = num(R.grades[y]); if (!w) continue;
+    for (const s of S9){ const m = S5.includes(s) ? num(R.w5,1) : num(R.w4,1); raw += num(st.grades[y]?.[s]) * w * m; max += 5 * w * m; }
+  }
+  const naishin = max ? raw / max * num(R.naishinPts) : 0;
+  const examMax = num(R.examEach,100) * 5;
+  const rate = examMax ? num(R.examPts) / examMax : 1;         // 素点1点 → 換算点
+  const other = Math.min(num(st.other), num(R.otherPts) || Infinity);
+  const goal = num(st.target) + num(st.safety);
+  const needConv = goal - naishin - (num(R.otherPts) ? other : 0);
+  const needRaw = needConv / rate;
+  const curRaw = S5.reduce((a, s) => a + num(st.mock[s]), 0);
+  const nowTotal = naishin + curRaw * rate + (num(R.otherPts) ? other : 0);
+  const gap = needRaw - curRaw;
+  const fullScore = num(R.naishinPts) + num(R.examPts) + num(R.otherPts);
+  // 評定1つ分の重み（中3がなければ最も重い学年）
+  const wy = [3,2,1].find(y => num(R.grades[y]) > 0) || 3;
+  const one5 = max ? (num(R.grades[wy]) * num(R.w5,1)) / max * num(R.naishinPts) : 0;
+  const one4 = max ? (num(R.grades[wy]) * num(R.w4,1)) / max * num(R.naishinPts) : 0;
+  // 教科別の目標（伸びしろに比例して配分）
+  const each = num(R.examEach,100);
+  const head = S5.map(s => Math.max(0, each - num(st.mock[s])));
+  const sumHead = head.reduce((a, b) => a + b, 0);
+  const reachable = gap <= sumHead;
+  const targets = {};
+  S5.forEach((s, i) => {
+    const g = gap > 0 && sumHead > 0 ? Math.min(head[i], gap * head[i] / sumHead) : 0;
+    targets[s] = Math.min(each, Math.ceil(num(st.mock[s]) + g));
+  });
+  return { R, naishin, naishinRaw:raw, naishinMax:max, examMax, rate, other, goal, needConv, needRaw, curRaw, nowTotal, gap, fullScore, wy, one5, one4, targets, reachable, each, head, sumHead };
+}
+function makePlan(st, c){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const exam = new Date(st.examDate + 'T00:00:00');
+  const days = Math.round((exam - today) / 864e5);
+  if (!(days > 0)) return { days, weeks:[], alloc:{}, perWeek:0 };
+  const nW = Math.max(1, Math.ceil(days / 7));
+  const perWeek = num(st.hoursW) * 5 + num(st.hoursH) * 2;
+  // 教科別配分：半分は均等、半分は伸ばす点数（なければ伸びしろ）に比例
+  const need = S5.map(s => Math.max(0, c.targets[s] - num(st.mock[s])));
+  const basis = need.some(v => v > 0) ? need : c.head;
+  const sb = basis.reduce((a, b) => a + b, 0) || 1;
+  const alloc = {};
+  S5.forEach((s, i) => alloc[s] = .5 / 5 + .5 * basis[i] / sb);
+  // フェーズ境界
+  let b1 = Math.round(nW * PHASES[0].share), b2 = Math.round(nW * (PHASES[0].share + PHASES[1].share));
+  if (nW >= 3){ b1 = Math.max(1, b1); b2 = Math.max(b1 + 1, Math.min(nW - 1, b2)); } else { b1 = 0; b2 = nW >= 2 ? 1 : 0; }
+  const weeks = [];
+  for (let i = 0; i < nW; i++){
+    const st0 = new Date(today); st0.setDate(today.getDate() + i * 7);
+    const en = new Date(st0); en.setDate(st0.getDate() + 6); if (en > exam) en.setTime(exam.getTime() - 864e5);
+    const ph = i < b1 ? 0 : i < b2 ? 1 : 2;
+    const ratio = Math.min(7, Math.round((en - st0) / 864e5) + 1) / 7;
+    const hrs = perWeek * ratio;
+    weeks.push({ i, start:st0, end:en, ph, hrs, by:Object.fromEntries(S5.map(s => [s, half(hrs * alloc[s])])) });
+  }
+  return { days, weeks, alloc, perWeek, nW, b1, b2 };
+}
+
+/* ===== 画面 ===== */
+function renderHeader(){
+  $('#series').textContent = PRODUCT.series + ' シリーズ';
+  $('#title').innerHTML = esc(PRODUCT.name) + (TRIAL ? '<span class="ed">体験版</span>' : '');
+  document.title = PRODUCT.name + '｜高校受験';
+  $('#stuSel').innerHTML = S.students.map(s => `<option value="${s.id}"${s.id === S.cur ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+  $('#tabs').innerHTML = TABS.map(([k, n], i) => `<button type="button" data-tab="${k}" class="${S.tab === k ? 'on' : ''}" aria-current="${S.tab === k ? 'page' : 'false'}"><span class="n">${i+1}</span>${n}</button>`).join('');
+  $('#foot').innerHTML = `${esc(PRODUCT.name)} ver.${esc(PRODUCT.ver)}（${TRIAL ? '体験版' : '製品版'}）｜© ${esc(PRODUCT.seller)}｜入力データはこの端末のブラウザ内にだけ保存され、外部には送信されません。`;
+}
+function render(){
+  renderHeader();
+  const st = cur(), c = calc(st);
+  const view = { rule:vRule, stu:vStu, res:vRes, plan:vPlan, rep:vRep, set:vSet }[S.tab] || vRes;
+  $('#main').innerHTML = (TRIAL ? `<div class="banner">体験版です。生徒は${TRIAL_MAX_STUDENTS}人まで、レポートには「体験版」の透かしが入ります。製品版では人数無制限・透かしなしでご利用いただけます。</div>` : '') + view(st, c);
+}
+
+function vRule(st){
+  const R = ruleOf(st);
+  const opts = S.rules.map(r => `<option value="${r.id}"${r.id === R.id ? ' selected' : ''}>${esc(r.name)}</option>`).join('');
+  const g = y => `<label class="f"><span>中${y}の重み</span><input type="number" min="0" step="0.5" data-rule="grades.${y}" value="${esc(R.grades[y])}"></label>`;
+  return `
+  <section class="card">
+    <h2>入試ルール（配点の決め方）</h2>
+    <p class="lead">都道府県・学校ごとに異なる「内申点の計算」と「学力検査の配点」を設定します。生徒ごとに使うルールを選べます。</p>
+    <div class="row"><label class="f" style="flex:1 1 280px"><span>この生徒に使うルール</span><select data-act="pickRule">${opts}</select></label>
+      <button class="btn sub sm" type="button" data-act="dupRule">複製して新しいルールを作る</button>
+      ${S.rules.length > 1 ? '<button class="btn warn sm" type="button" data-act="delRule">このルールを削除</button>' : ''}</div>
+    ${R.note ? `<p class="insight">${esc(R.note)}</p>` : ''}
+    <label class="f"><span>ルール名</span><input type="text" data-rule="name" value="${esc(R.name)}"></label>
+    <h3>内申点（調査書点）</h3>
+    <div class="grid2">${g(1)}${g(2)}${g(3)}</div>
+    <div class="grid2">
+      <label class="f"><span>5教科（国数英理社）の倍率</span><input type="number" min="0" step="0.5" data-rule="w5" value="${esc(R.w5)}"></label>
+      <label class="f"><span>実技4教科の倍率</span><input type="number" min="0" step="0.5" data-rule="w4" value="${esc(R.w4)}"></label>
+      <label class="f"><span>内申点の満点（換算後の配点）</span><input type="number" min="0" data-rule="naishinPts" value="${esc(R.naishinPts)}"></label>
+    </div>
+    <h3>学力検査（当日点）</h3>
+    <div class="grid2">
+      <label class="f"><span>1教科の満点（素点）</span><input type="number" min="1" data-rule="examEach" value="${esc(R.examEach)}"></label>
+      <label class="f"><span>学力検査の配点（換算後）</span><input type="number" min="0" data-rule="examPts" value="${esc(R.examPts)}"></label>
+    </div>
+    <h3>その他の加点（英語スピーキング・実技検査など）</h3>
+    <div class="grid2">
+      <label class="f"><span>名称</span><input type="text" data-rule="otherLabel" value="${esc(R.otherLabel)}"></label>
+      <label class="f"><span>満点（使わない場合は0）</span><input type="number" min="0" data-rule="otherPts" value="${esc(R.otherPts)}"></label>
+    </div>
+    <p class="note">学力：内申の「比率」で決まる地域は、比率どおりの配点（例：7:3なら学力700・内申300）を入れると同じ計算になります。</p>
+    <label class="f"><span>メモ（出典・確認日など）</span><textarea data-rule="note">${esc(R.note || '')}</textarea></label>
+  </section>`;
+}
+
+function vStu(st, c){
+  const R = c.R;
+  const gradeRows = S9.map(s => `<tr><th class="l">${s}${S4.includes(s) ? ' <small>（実技）</small>' : ''}</th>${[1,2,3].map(y => `<td><input type="number" min="1" max="5" step="1" inputmode="numeric" data-st="grades.${y}.${s}" value="${esc(st.grades[y][s])}" aria-label="中${y} ${s}"${num(R.grades[y]) ? '' : ' disabled title="このルールでは使いません"'}></td>`).join('')}</tr>`).join('');
+  const mockRows = S5.map(s => `<label class="f"><span>${s}</span><input type="number" min="0" max="${c.each}" inputmode="numeric" data-st="mock.${s}" value="${esc(st.mock[s])}"></label>`).join('');
+  return `
+  <section class="card">
+    <h2>生徒の基本情報</h2>
+    <div class="grid2">
+      <label class="f"><span>生徒名</span><input type="text" data-st="name" value="${esc(st.name)}"></label>
+      <label class="f"><span>志望校</span><input type="text" data-st="school" value="${esc(st.school)}"></label>
+      <label class="f"><span>入試日</span><input type="date" data-st="examDate" value="${esc(st.examDate)}"></label>
+      <label class="f"><span>合格の目安（合計点／${c.fullScore}点満点）</span><input type="number" min="0" data-st="target" value="${esc(st.target)}"></label>
+      <label class="f"><span>安全のための上乗せ（点）</span><input type="number" min="0" data-st="safety" value="${esc(st.safety)}"></label>
+      ${num(R.otherPts) ? `<label class="f"><span>${esc(R.otherLabel)}の見込み（${R.otherPts}点満点）</span><input type="number" min="0" max="${R.otherPts}" data-st="other" value="${esc(st.other)}"></label>` : ''}
+    </div>
+    <p class="note">合格の目安は、模試の判定資料や過去の合格者の得点など、教室でお持ちの資料をもとに入力してください。</p>
+  </section>
+  <section class="card">
+    <h2>通知表の評定（5段階）</h2>
+    <p class="lead">中3の今後の評定は「見込み」を入れると、評定が上がった場合・下がった場合を試算できます。</p>
+    <div class="tbl"><table><thead><tr><th class="l">教科</th><th>中1</th><th>中2</th><th>中3</th></tr></thead><tbody>${gradeRows}</tbody></table></div>
+    <p class="note">現在の内申点：<b>${r1(c.naishin)}</b> / ${R.naishinPts}点（素点 ${r1(c.naishinRaw)} / ${c.naishinMax}）</p>
+  </section>
+  <section class="card">
+    <h2>当日点の現在の実力（模試・過去問の平均）</h2>
+    <div class="grid2">${mockRows}</div>
+    <p class="note">合計 ${c.curRaw} / ${c.examMax}点（換算 ${r1(c.curRaw * c.rate)} / ${R.examPts}点）</p>
+  </section>
+  <section class="card">
+    <h2>家庭学習に使える時間</h2>
+    <div class="grid2">
+      <label class="f"><span>平日1日あたり（時間）</span><input type="number" min="0" max="12" step="0.5" data-st="hoursW" value="${esc(st.hoursW)}"></label>
+      <label class="f"><span>休日1日あたり（時間）</span><input type="number" min="0" max="16" step="0.5" data-st="hoursH" value="${esc(st.hoursH)}"></label>
+    </div>
+  </section>`;
+}
+
+function kpis(st, c){
+  const R = c.R;
+  const cls = c.gap <= 0 ? 'ok' : c.reachable ? 'hi' : 'ng';
+  return `<div class="kpis">
+    <div class="kpi"><span class="lab">目標（目安＋上乗せ）</span><span class="v">${r1(c.goal)}<small> / ${c.fullScore}</small></span></div>
+    <div class="kpi"><span class="lab">現在の推定合計</span><span class="v">${r1(c.nowTotal)}<small>点</small></span></div>
+    <div class="kpi"><span class="lab">内申点（確定・見込み）</span><span class="v">${r1(c.naishin)}<small> / ${R.naishinPts}</small></span></div>
+    <div class="kpi"><span class="lab">当日に必要な素点</span><span class="v">${Math.max(0, Math.ceil(c.needRaw))}<small> / ${c.examMax}</small></span></div>
+    <div class="kpi ${cls}"><span class="lab">${c.gap <= 0 ? '現時点の余裕' : 'あと伸ばす素点'}</span><span class="v">${c.gap <= 0 ? '+' + Math.floor(-c.gap) : Math.ceil(c.gap)}<small>点</small></span></div>
+  </div>`;
+}
+function bars(st, c){
+  return `<div class="bars">${S5.map(s => {
+    const now = num(st.mock[s]), tg = c.targets[s], w = c.each;
+    return `<div class="bar"><span>${s}</span><span class="track"><i style="width:${Math.min(100, now / w * 100)}%"></i>${tg > now ? `<b style="left:${now / w * 100}%;width:${(tg - now) / w * 100}%"></b>` : ''}</span><span class="v">${now} → <b>${tg}</b></span></div>`;
+  }).join('')}</div><p class="note">青＝現在の実力、斜線＝伸ばす分。伸びしろ（満点との差）が大きい教科ほど多く配分しています。</p>`;
+}
+function vRes(st, c){
+  const R = c.R;
+  const ptsPerOne5 = c.one5 / c.rate, ptsPerOne4 = c.one4 / c.rate;
+  let msg;
+  if (!num(st.target)) msg = '<p class="banner">「生徒・成績」で合格の目安（合計点）を入力すると、逆算結果が表示されます。</p>';
+  else if (c.gap <= 0) msg = `<p class="insight">現在の実力のままでも目標に届く計算です（余裕 ${Math.floor(-c.gap)}点）。ミスを減らし、本番で実力を出し切る練習を中心にしましょう。</p>`;
+  else if (!c.reachable) msg = `<p class="banner">当日点を満点近くまで伸ばしても届かない計算です。内申点の見込み・目標点・志望校の組み合わせを見直してください。</p>`;
+  else msg = `<p class="insight">入試までに当日点を合計 <b>${Math.ceil(c.gap)}点</b>（1教科あたり平均 ${r1(c.gap / 5)}点）伸ばすと、目標に届きます。</p>`;
+  return `
+  <section class="card">
+    <h2>${esc(st.name)} さん：${esc(st.school || '志望校未入力')}</h2>
+    <p class="lead">ルール：${esc(R.name)}</p>
+    ${kpis(st, c)}
+    ${msg}
+  </section>
+  <section class="card">
+    <h2>教科別の目標点（当日・素点）</h2>
+    ${bars(st, c)}
+  </section>
+  <section class="card">
+    <h2>内申点の重み</h2>
+    <p class="insight">中${c.wy}の評定を1つ上げると、<br>・5教科なら 内申 +${r1(c.one5)}点 ＝ <b>当日点 約${r1(ptsPerOne5)}点分</b><br>・実技4教科なら 内申 +${r1(c.one4)}点 ＝ <b>当日点 約${r1(ptsPerOne4)}点分</b></p>
+    <p class="note">${ptsPerOne4 > ptsPerOne5 ? '実技教科の評定は当日点に換算すると大きな価値があります。提出物・授業態度の見直しも立派な受験対策です。' : '評定の上げやすさと、当日点の伸ばしやすさを比べて、力を入れる先を決めましょう。'}</p>
+  </section>`;
+}
+
+function vPlan(st, c){
+  const P = makePlan(st, c);
+  if (!P.weeks.length) return `<section class="card"><h2>学習計画</h2><p class="banner">入試日が今日以前になっています。「生徒・成績」で入試日を確認してください。</p></section>`;
+  const phaseCards = PHASES.map((ph, i) => {
+    const ws = P.weeks.filter(w => w.ph === i); if (!ws.length) return '';
+    return `<div class="phase" style="border-left-color:${ph.color}"><b>${ph.name}（${md(ws[0].start)}〜${md(ws.at(-1).end)}・${ws.length}週）</b><ul>${ph.acts.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`;
+  }).join('');
+  const share = S5.map(s => `<span>${s} ${Math.round(P.alloc[s] * 100)}%</span>`).join('　');
+  const rows = P.weeks.map(w => `<tr class="week${st.done[w.i] ? ' done' : ''}"><td>${w.i+1}</td><td class="l">${md(w.start)}〜${md(w.end)}</td><td><span class="pill" style="background:${PHASES[w.ph].color}">${PHASES[w.ph].name}</span></td><td>${half(w.hrs)}h</td>${S5.map(s => `<td>${w.by[s]}</td>`).join('')}<td><input class="chk" type="checkbox" data-done="${w.i}"${st.done[w.i] ? ' checked' : ''} aria-label="第${w.i+1}週 実施"></td></tr>`).join('');
+  const doneN = Object.values(st.done).filter(Boolean).length;
+  return `
+  <section class="card">
+    <h2>入試まで あと${P.days}日（${P.nW}週）</h2>
+    <p class="lead">1週間の学習時間 ${r1(P.perWeek)}時間（平日${st.hoursW}h×5日＋休日${st.hoursH}h×2日）を、伸ばす点数の大きい教科に多めに配分しています。</p>
+    <p class="note">教科の配分：${share}</p>
+    ${phaseCards}
+  </section>
+  <section class="card">
+    <h2>週ごとの計画（時間）</h2>
+    <p class="note">実施できた週にチェック：${doneN} / ${P.nW}週</p>
+    <div class="tbl"><table><thead><tr><th>週</th><th class="l">期間</th><th>段階</th><th>合計</th>${S5.map(s => `<th>${s}</th>`).join('')}<th>実施</th></tr></thead><tbody>${rows}</tbody></table></div>
+  </section>`;
+}
+
+function vRep(st, c){
+  return `
+  <section class="card">
+    <h2>保護者向けレポート</h2>
+    <p class="lead">逆算結果と学習計画を A4 1枚にまとめて印刷・PDF保存できます。面談資料やオンライン相談の納品物に使えます。</p>
+    <label class="f"><span>講師からのコメント</span><textarea data-st="comment">${esc(st.comment)}</textarea></label>
+    <label class="f"><span>ご家庭へのお願い</span><textarea data-st="homeNote" style="min-height:70px">${esc(st.homeNote)}</textarea></label>
+    <div class="row"><button class="btn" type="button" data-act="print">印刷・PDFで保存</button><button class="btn sub" type="button" data-act="copyRep">テキストでコピー</button></div>
+    <p class="note">iPhoneは共有メニューの「プリント」→ プレビューを2本指で広げると PDF として保存できます。教室名は「設定・保存」で入れられます。</p>
+  </section>`;
+}
+
+function vSet(){
+  return `
+  <section class="card">
+    <h2>レポートに入る名前</h2>
+    <div class="grid2">
+      <label class="f"><span>教室名・屋号</span><input type="text" data-root="org" value="${esc(S.org)}"></label>
+      <label class="f"><span>担当講師名</span><input type="text" data-root="teacher" value="${esc(S.teacher)}"></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>バックアップ</h2>
+    <p class="lead">データはこの端末のブラウザにだけ保存されています。機種変更やブラウザのデータ削除に備えて、定期的に書き出してください。</p>
+    <div class="row">
+      <button class="btn" type="button" data-act="export">バックアップを書き出す</button>
+      <label class="btn sub" style="display:inline-grid;place-items:center">読み込む<input type="file" accept="application/json,.json" data-act="import" hidden></label>
+      <button class="btn warn" type="button" data-act="delStu">表示中の生徒を削除</button>
+      <button class="btn warn" type="button" data-act="reset">すべて初期化</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>ご利用条件</h2>
+    <ul class="note" style="padding-left:1.2em;margin:0">
+      <li>本ソフトの著作権は販売者（${esc(PRODUCT.seller)}）に帰属します。</li>
+      <li>1ライセンスにつき1教室（同一事業所）の講師・スタッフが、台数の制限なく利用できます。</li>
+      <li>本ファイルの再配布・転売・改変版の配布はできません。</li>
+      <li>計算結果は入力値にもとづく目安であり、合否を保証するものではありません。配点は必ず最新の入試要項で確認してください。</li>
+      <li>入力データは端末内にのみ保存され、販売者を含む外部へ送信されることはありません。</li>
+      <li>お問い合わせ：${esc(PRODUCT.contact)}</li>
+    </ul>
+  </section>`;
+}
+
+/* ===== 保護者レポート（印刷） ===== */
+function reportSVG(st, c){
+  const W = 640, rowH = 30, H = S5.length * rowH + 24, x0 = 60, bw = W - x0 - 110;
+  let g = '';
+  S5.forEach((s, i) => {
+    const y = 10 + i * rowH, now = num(st.mock[s]), tg = c.targets[s], w = c.each;
+    g += `<text x="0" y="${y + 16}" font-size="13">${s}</text><rect x="${x0}" y="${y + 3}" width="${bw}" height="16" fill="#f1f3f6" stroke="#999" stroke-width=".6"/>`;
+    g += `<rect x="${x0}" y="${y + 3}" width="${bw * now / w}" height="16" fill="#1c4f80"/>`;
+    if (tg > now) g += `<rect x="${x0 + bw * now / w}" y="${y + 3}" width="${bw * (tg - now) / w}" height="16" fill="#f0a24a"/>`;
+    g += `<text x="${x0 + bw + 8}" y="${y + 16}" font-size="13">${now} → ${tg}点</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">${g}</svg>`;
+}
+function buildReport(st){
+  const c = calc(st), P = makePlan(st, c), R = c.R, today = new Date();
+  const phaseRows = PHASES.map((ph, i) => { const ws = P.weeks.filter(w => w.ph === i); if (!ws.length) return '';
+    const hrs = S5.map(s => r1(ws.reduce((a, w) => a + w.by[s], 0) / ws.length)).join('／');
+    return `<tr><td>${ph.name}</td><td>${md(ws[0].start)}〜${md(ws.at(-1).end)}</td><td style="text-align:left">${esc(ph.acts[0])}</td><td>${hrs}</td></tr>`; }).join('');
+  return `<div class="rp">${TRIAL ? '<div class="wm">体験版</div>' : ''}
+    <div class="meta"><span>${esc(S.org || '')}${S.teacher ? '　担当：' + esc(S.teacher) : ''}</span><span>発行日：${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日</span></div>
+    <h1>${esc(st.name)} さん　合格逆算レポート</h1>
+    <div>志望校：<b>${esc(st.school || '—')}</b>　入試日：${esc(st.examDate)}（あと${Math.max(0, P.days)}日）</div>
+    <h2>1. 目標と現在地</h2>
+    <table><tr><th>目標（目安＋上乗せ）</th><th>現在の推定合計</th><th>内申点</th><th>当日に必要な素点</th><th>${c.gap <= 0 ? '現時点の余裕' : 'あと伸ばす素点'}</th></tr>
+    <tr><td>${r1(c.goal)} / ${c.fullScore}</td><td>${r1(c.nowTotal)}</td><td>${r1(c.naishin)} / ${R.naishinPts}</td><td>${Math.max(0, Math.ceil(c.needRaw))} / ${c.examMax}</td><td><b>${c.gap <= 0 ? '+' + Math.floor(-c.gap) : Math.ceil(c.gap)}点</b></td></tr></table>
+    <h2>2. 教科別の目標点（当日・素点）</h2>
+    ${reportSVG(st, c)}
+    <h2>3. 内申点の重み</h2>
+    <div class="ins">中${c.wy}の評定を1つ上げると、5教科は当日点 約${r1(c.one5 / c.rate)}点分、実技4教科は 約${r1(c.one4 / c.rate)}点分に相当します。</div>
+    <h2>4. 学習計画（1週間の目安 ${r1(P.perWeek)}時間）</h2>
+    <table><tr><th>段階</th><th>期間</th><th>中心となる学習</th><th>1週の時間（${S5.join('／')}）</th></tr>${phaseRows}</table>
+    <h2>5. 講師より</h2>
+    <div class="cm">${esc(st.comment || '')}</div>
+    ${st.homeNote ? `<h2>6. ご家庭へのお願い</h2><div class="cm" style="min-height:12mm">${esc(st.homeNote)}</div>` : ''}
+    <p class="disc">※本レポートは入力された成績・配点にもとづく試算であり、合否を保証するものではありません。配点は最新の入試要項でご確認ください。（${esc(PRODUCT.name)}で作成）</p>
+  </div>`;
+}
+function reportText(st){
+  const c = calc(st), P = makePlan(st, c);
+  const L = [`【${st.name}さん 合格逆算レポート】`, `志望校：${st.school || '—'}／入試日：${st.examDate}（あと${Math.max(0, P.days)}日）`,
+    `目標 ${r1(c.goal)}点／現在の推定 ${r1(c.nowTotal)}点／内申 ${r1(c.naishin)}点`,
+    c.gap <= 0 ? `現時点で目標に届く計算です（余裕 ${Math.floor(-c.gap)}点）。` : `当日点をあと合計 ${Math.ceil(c.gap)}点 伸ばすことが目標です。`,
+    '■教科別の目標（当日・素点）', ...S5.map(s => `・${s}：${num(st.mock[s])} → ${c.targets[s]}点`),
+    `■内申の重み：中${c.wy}の評定+1 ＝ 5教科で当日点 約${r1(c.one5 / c.rate)}点分、実技で 約${r1(c.one4 / c.rate)}点分`,
+    `■学習時間の目安：1週間 ${r1(P.perWeek)}時間`];
+  PHASES.forEach((ph, i) => { const ws = P.weeks.filter(w => w.ph === i); if (ws.length) L.push(`・${ph.name}（${md(ws[0].start)}〜${md(ws.at(-1).end)}）：${ph.acts[0]}`); });
+  if (st.comment) L.push('■講師より', st.comment);
+  if (st.homeNote) L.push('■ご家庭へのお願い', st.homeNote);
+  L.push('※入力された成績・配点にもとづく試算であり、合否を保証するものではありません。');
+  return L.join('\n');
+}
+
+/* ===== 操作 ===== */
+function copyText(t){
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(() => toast('コピーしました'), () => fallbackCopy(t));
+  else fallbackCopy(t);
+}
+function fallbackCopy(t){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('コピーしました'); } catch(e){ toast('コピーできませんでした'); } a.remove(); }
+function download(name, text){
+  const b = new Blob([text], { type:'application/json' }); const u = URL.createObjectURL(b);
+  const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+function coerce(el){ return el.type === 'number' ? (el.value === '' ? '' : num(el.value)) : el.value; }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
+  if (t.dataset.tab){ S.tab = t.dataset.tab; save(); render(); window.scrollTo(0, 0); return; }
+  const st = cur(), act = t.dataset.act;
+  if (act === 'dupRule'){ const r = clone(ruleOf(st)); r.id = uid(); r.name = r.name + '（コピー）'; S.rules.push(r); st.ruleId = r.id; save(); render(); toast('ルールを複製しました'); }
+  else if (act === 'delRule'){ if (!confirm('このルールを削除しますか？使っている生徒は先頭のルールに切り替わります。')) return; const id = ruleOf(st).id; S.rules = S.rules.filter(r => r.id !== id); S.students.forEach(s => { if (s.ruleId === id) s.ruleId = S.rules[0].id; }); save(); render(); }
+  else if (act === 'print'){ $('#print').innerHTML = buildReport(st); setTimeout(() => window.print(), 50); }
+  else if (act === 'copyRep') copyText(reportText(st));
+  else if (act === 'export') download(`合格逆算プランナー_バックアップ_${ymd(new Date())}.json`, JSON.stringify({ app:KEY, ver:PRODUCT.ver, data:S }, null, 1));
+  else if (act === 'delStu'){ if (S.students.length <= 1){ toast('生徒が1人のときは削除できません'); return; } if (!confirm(`${st.name} さんのデータを削除しますか？`)) return; S.students = S.students.filter(s => s.id !== st.id); S.cur = S.students[0].id; save(); render(); }
+  else if (act === 'reset'){ if (!confirm('すべてのデータを消して初期状態に戻しますか？（元に戻せません）')) return; S = defaults(); save(); render(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target, st = cur();
+  if (el.id === 'stuSel'){ S.cur = el.value; save(); render(); return; }
+  if (el.dataset.act === 'pickRule'){ st.ruleId = el.value; save(); render(); return; }
+  if (el.dataset.act === 'import'){
+    const f = el.files[0]; if (!f) return;
+    f.text().then(t => { const j = JSON.parse(t); const d = j.data || j; if (!Array.isArray(d.students) || !Array.isArray(d.rules)) throw 0;
+      if (TRIAL && d.students.length > TRIAL_MAX_STUDENTS) d.students = d.students.slice(0, TRIAL_MAX_STUDENTS);
+      S = d; S.cur = S.students[0]?.id; save(); render(); toast('読み込みました'); }).catch(() => toast('このファイルは読み込めません'));
+    return;
+  }
+  if (el.dataset.done != null){ st.done[el.dataset.done] = el.checked; save(); render(); return; }
+  if (el.dataset.st){ setPath(st, el.dataset.st, coerce(el)); save(); render(); return; }
+  if (el.dataset.rule){ setPath(ruleOf(st), el.dataset.rule, coerce(el)); save(); render(); return; }
+  if (el.dataset.root){ S[el.dataset.root] = el.value; save(); return; }
+});
+document.addEventListener('input', e => {
+  const el = e.target; if (el.tagName !== 'TEXTAREA') return; const st = cur();
+  if (el.dataset.st) { setPath(st, el.dataset.st, el.value); save(); }
+  else if (el.dataset.rule) { setPath(ruleOf(st), el.dataset.rule, el.value); save(); }
+});
+$('#addStu').addEventListener('click', () => {
+  if (TRIAL && S.students.length >= TRIAL_MAX_STUDENTS){ toast(`体験版は生徒${TRIAL_MAX_STUDENTS}人までです`); return; }
+  const name = prompt('生徒名を入力してください', ''); if (name == null) return;
+  const s = newStudent(name.trim() || '新しい生徒', ruleOf(cur()).id); S.students.push(s); S.cur = s.id; S.tab = 'stu'; save(); render();
+});
+window.addEventListener('afterprint', () => { $('#print').innerHTML = ''; });
+
+load(); render();
+})();
+</script>
+</body>
+</html>

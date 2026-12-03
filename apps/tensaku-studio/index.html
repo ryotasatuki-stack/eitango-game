@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>赤ペン添削スタジオ｜作文・小論文・志望理由書</title>
+<style>
+/* 赤ペン添削スタジオ — 個別指導ラボ シリーズ
+   単一HTML・オフライン動作・データは端末内（localStorage）のみ */
+:root{
+  --bg:#f6f4f1;--panel:#fff;--ink:#1d1f24;--sub:#5d6068;--line:#dcd7d0;
+  --pri:#243a5e;--pri-ink:#fff;--red:#c8281e;--red-soft:#fde7e4;--ylw:#fff1b8;--ylw-ink:#6b5200;
+  --ok:#0b7a55;--ok-soft:#ddf3ea;--warn:#a65f00;--warn-soft:#fdf0db;--info:#3d6aa8;--info-soft:#e5eef9;
+  --f:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --fm:"BIZ UDPMincho","Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141518;--panel:#1d1f24;--ink:#e9e7e3;--sub:#a3a5ab;--line:#33363d;
+  --pri:#8fb0e3;--pri-ink:#121418;--red:#ff7a6e;--red-soft:#3e1d1a;--ylw:#4a3d0a;--ylw-ink:#ffe28a;
+  --ok:#4fd1a0;--ok-soft:#12352a;--warn:#ffb658;--warn-soft:#3a2a10;--info:#8fb6ec;--info-soft:#1a2738;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--f);padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px max(16px,env(safe-area-inset-left)) 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand .series{display:block;font-size:12px;letter-spacing:.12em;color:var(--sub)}
+.brand h1{margin:0;font-size:clamp(20px,3.6vw,28px);line-height:1.2}
+.brand h1 .pen{color:var(--red)}
+.brand .ed{display:inline-block;margin-left:8px;font-size:12px;vertical-align:middle;background:var(--red);color:#fff;border-radius:4px;padding:1px 8px}
+.docsel{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.docsel select{min-height:44px;max-width:240px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left)) 0;background:var(--panel);border-bottom:2px solid var(--pri);scrollbar-width:none}
+.tabs button{flex:none;border:0;background:transparent;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:700;color:var(--sub);min-height:44px}
+.tabs button.on{background:var(--pri);color:var(--pri-ink)}
+.tabs button .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;margin-right:6px}
+.tabs .cnt{display:inline-block;margin-left:4px;background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:0 6px}
+main{max-width:1040px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-left)) 40px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.card h2{margin:0;font-size:18px}
+.lead{margin:0;color:var(--sub);font-size:14px}
+.note{font-size:13px;color:var(--sub);margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--sub)}
+label.f>span{font-weight:700}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-size:16px}
+textarea{line-height:1.8}
+textarea.ms{font-family:var(--fm);min-height:300px}
+.btn{white-space:nowrap;border:0;border-radius:8px;background:var(--pri);color:var(--pri-ink);font-weight:700;padding:10px 18px;min-height:44px}
+.btn.red{background:var(--red);color:#fff}
+.btn.sub{background:transparent;color:var(--pri);border:1.5px solid var(--pri)}
+.btn.warn{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.btn.sm{padding:6px 12px;min-height:38px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.banner{border:1.5px solid var(--red);background:var(--red-soft);border-radius:10px;padding:10px 14px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.kpi .lab{font-size:12px;color:var(--sub)}
+.kpi .v{display:block;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi .v small{font-size:13px;font-weight:400;color:var(--sub)}
+.kpi.ng{border-color:var(--red);background:var(--red-soft)}
+.kpi.ok{border-color:var(--ok);background:var(--ok-soft)}
+.finds{display:grid;gap:8px}
+.fd{border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:8px 12px;display:grid;gap:4px}
+.fd.ng{border-left-color:var(--red)}.fd.warn{border-left-color:var(--warn)}.fd.info{border-left-color:var(--info)}
+.fd .h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-weight:700}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px}
+.tag.ng{background:var(--red-soft);color:var(--red)}.tag.warn{background:var(--warn-soft);color:var(--warn)}.tag.info{background:var(--info-soft);color:var(--info)}
+.hits{display:flex;flex-wrap:wrap;gap:6px}
+.hit{border:1px dashed var(--line);border-radius:6px;padding:2px 8px;font-size:13px;background:var(--bg);text-align:left}
+.ms-view{font-family:var(--fm);font-size:17px;line-height:2.1;white-space:pre-wrap;word-break:break-all;border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--bg)}
+mark{background:var(--ylw);color:inherit;border-bottom:2px solid var(--warn);padding:0 1px}
+mark.ng{background:var(--red-soft);border-bottom-color:var(--red)}
+mark.cm{background:transparent;border-bottom:2px solid var(--red);color:inherit}
+sup.no{color:var(--red);font-weight:700;font-family:var(--f);font-size:11px;margin:0 1px}
+.bank{display:grid;gap:10px}
+.bank details{border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.bank summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.bank .chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}
+.chip{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px;font-size:13px;text-align:left;min-height:38px}
+.cmts{display:grid;gap:8px;counter-reset:c}
+.cmrow{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:start;border-bottom:1px solid var(--line);padding:8px 0}
+.cmrow .no{color:var(--red);font-weight:700;font-size:18px;text-align:center}
+.cmrow q{display:block;font-family:var(--fm);color:var(--sub);font-size:14px;quotes:"「" "」"}
+.cmrow .cat{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-right:6px;color:var(--sub)}
+.rub{display:grid;gap:10px}
+.ri{display:grid;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.ri .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ri .opts button{border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:6px;font-size:12px;line-height:1.4;min-height:58px;text-align:left}
+.ri .opts button b{display:block;font-size:15px}
+.ri .opts button.on{border-color:var(--red);background:var(--red-soft)}
+.grade{font-size:40px;font-weight:700;color:var(--red);line-height:1}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+th{color:var(--sub);font-size:13px}
+td.l,th.l{text-align:left;white-space:normal}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;font-size:14px}
+.toast.show{opacity:1}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:var(--sub)}
+#print{display:none}
+.sticky{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:560px){.ri .opts{grid-template-columns:repeat(2,minmax(0,1fr))}.ms-view{font-size:16px}}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;color:#000;font-size:10.5pt}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  .rp h1{font-size:16pt;margin:0 0 2mm;border-bottom:2.5pt solid #c8281e;padding-bottom:2mm}
+  .rp h2{font-size:12pt;margin:5mm 0 2mm;padding-left:2.5mm;border-left:3pt solid #c8281e;break-after:avoid}
+  .rp .meta{display:flex;justify-content:space-between;font-size:9.5pt;color:#333}
+  .rp .ms{font-family:"BIZ UDPMincho","Hiragino Mincho ProN","Yu Mincho",serif;font-size:11pt;line-height:2;white-space:pre-wrap;border:0.6pt solid #999;padding:3mm}
+  .rp mark{background:none;border-bottom:1pt solid #c8281e}
+  .rp sup{color:#c8281e;font-weight:700;font-size:7.5pt}
+  .rp table{width:100%;border-collapse:collapse;font-size:9.5pt}
+  .rp th,.rp td{border:0.6pt solid #888;padding:1.4mm 2mm;vertical-align:top}
+  .rp th{background:#f6ebe9}
+  .rp .c-no{color:#c8281e;font-weight:700;text-align:center;width:8mm}
+  .rp .box{border:0.6pt solid #888;padding:2.5mm 3mm;white-space:pre-wrap}
+  .rp .grade{font-size:20pt;color:#c8281e;font-weight:700}
+  .rp .wm{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:60pt;color:rgba(0,0,0,.08);transform:rotate(-20deg)}
+  .rp .disc{font-size:8pt;color:#444;margin-top:4mm}
+  .rp tr,.rp .box{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="series" id="series"></span><h1 id="title"></h1></div>
+  <div class="docsel">
+    <label for="docSel" class="note">原稿</label>
+    <select id="docSel"></select>
+    <button class="btn sm red" id="newDoc" type="button">＋新規</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs" aria-label="画面の切り替え"></nav>
+<main id="main"></main>
+<footer id="foot"></footer>
+<div id="print" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+/* ===== 販売設定 ===== */
+const PRODUCT = { name:'赤ペン添削スタジオ', series:'個別指導ラボ', ver:'1.0.0', seller:'（販売者名）', contact:'（お問い合わせ先）' };
+const EDITION = 'full';            // build.sh が体験版では 'trial' に置き換えます
+const TRIAL = EDITION !== 'full';
+const TRIAL_MAX_DOCS = 3;
+const KEY = 'tensaku-studio-v1';
+
+const KINDS = ['高校入試 作文','小論文（大学入試）','志望理由書','面接の回答原稿','その他'];
+const RUBRIC = [
+  { k:'q',   name:'設問への対応', d:['問いに答えていない','一部ずれている','おおむね答えている','的確に答えている'] },
+  { k:'cl',  name:'主張の明確さ', d:['主張が読み取れない','主張があいまい','主張がわかる','冒頭から主張が明確'] },
+  { k:'ev',  name:'根拠・具体例', d:['根拠がない','一般論のみ','具体例がある','具体的で説得力がある'] },
+  { k:'st',  name:'構成・論理',   d:['まとまりがない','流れに飛躍がある','段落が整っている','論理が一貫している'] },
+  { k:'ex',  name:'表現・表記',   d:['誤りが多い','誤りが目立つ','小さな誤りのみ','正確で読みやすい'] }
+];
+const GRADE = t => t >= 17 ? 'A' : t >= 13 ? 'B' : t >= 9 ? 'C' : 'D';
+const CATS = ['ほめる','構成','具体性','論理','表現','表記'];
+const BANK0 = {
+  'ほめる':['書き出しで結論が示されていて、読み手が内容をつかみやすいです。','具体的な体験が書けていて、説得力があります。','段落の分け方が適切で、構成が整っています。','最後に今後の目標まで書けていて、まとまりがあります。','自分の言葉で書けていて、気持ちが伝わります。'],
+  '構成':['最初の段落で、問いへの答え（結論）を一文で書きましょう。','一つの段落には一つの話題にしましょう。','最後の段落で結論をもう一度示し、全体をまとめましょう。','「結論→理由→具体例→まとめ」の順に並べかえると読みやすくなります。'],
+  '具体性':['「いろいろ」「たくさん」を、数字や具体的な場面に置きかえましょう。','いつ・どこで・何をしたかを一文加えると、ぐっと伝わります。','その経験から何を学んだのかを書き足しましょう。','志望校のどの特色に魅力を感じたのか、具体的に書きましょう。'],
+  '論理':['理由と結論がつながっていません。「なぜなら」で理由を補いましょう。','反対の意見にもふれてから自分の考えを述べると、説得力が増します。','主語と述語が対応しているか確認しましょう。','前の文とのつながりがわかるよう、接続語を補いましょう。'],
+  '表現':['話し言葉です。書き言葉に直しましょう。','一文が長いので、二文に分けましょう。','「です・ます」と「だ・である」が混ざっています。どちらかに統一しましょう。','同じ文末が続いています。言い回しを変えてみましょう。','「思う」が続いています。言い切る形も使いましょう。'],
+  '表記':['誤字です。','原稿用紙では、段落の始めは1マス空けます。','数字は漢数字で書くのが基本です（縦書きの場合）。','「ら抜き言葉」です（例：見れる→見られる）。']
+};
+const SPOKEN = [
+  [/(^|[。\n])\s*(なので)/g,'文頭の「なので」','そのため'], [/(^|[。\n])\s*(でも)/g,'文頭の「でも」','しかし'], [/(^|[。\n])\s*(だから)/g,'文頭の「だから」','したがって／そのため'],
+  [/()(けど)/g,'けど','が／けれども'], [/()(ちゃんと)/g,'ちゃんと','きちんと'], [/()(やっぱり|やっぱ)/g,'やっぱり','やはり'],
+  [/()(すごく|すごい)/g,'すごく','非常に／とても'], [/()(いっぱい)/g,'いっぱい','多く／たくさんの'], [/()(みたいな|みたいに)/g,'みたいな','のような'],
+  [/()(じゃない|じゃなく)/g,'じゃない','ではない'], [/()(っていう|って言う)/g,'っていう','という'], [/()(しちゃ|しちゃう|しちゃった)/g,'しちゃう','してしまう'],
+  [/()(してる|してた|思ってる|なってる|やってる)/g,'い抜き言葉','している'], [/()(あんまり)/g,'あんまり','あまり'], [/()(ちょっと)/g,'ちょっと','少し'],
+  [/()(とか)/g,'とか','や／など'], [/()(ぜんぜん|全然)(?=[^な]*?(ある|いい|大丈夫))/g,'全然＋肯定','とても']
+];
+const ABSTRACT = /(いろいろ|色々|様々|さまざま|たくさん|沢山|頑張|がんばっ|一生懸命|とても大切|すごく大切)/g;
+const RANUKI = /(見|来|食べ|寝|出|着|起き|決め|考え|信じ|教え|覚え|逃げ|借り|生き)れ(る|ない|ます|ません|た)/g;
+const TABS = [['ms','原稿'],['ck','自動チェック'],['pen','赤ペン'],['ev','評価・総評'],['out','納品'],['set','一覧・設定']];
+
+/* ===== ユーティリティ ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const jdate = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+const CIRC = n => n <= 20 ? String.fromCharCode(0x2460 + n - 1) : `(${n})`;
+function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2000); }
+
+/* ===== データ ===== */
+function newDoc(){
+  return { id:uid(), client:'', title:'無題の原稿', kind:KINDS[0], min:0, max:0, prompt:'', text:'', comments:[], rub:{}, good:'', improve:'', next:'', rewrite:'', history:[], status:'添削中', created:Date.now(), updated:Date.now() };
+}
+function sampleDoc(){
+  const d = newDoc();
+  Object.assign(d, { client:'サンプル花子', title:'志望理由（作文）第1稿', kind:'高校入試 作文', min:240, max:300,
+    prompt:'あなたが本校を志望する理由と、入学後に取り組みたいことを、250字以上300字以内で書きなさい。',
+    text:'　私が貴校を志望する理由は、部活動がすごく盛んで、文武両道を目指せるからです。\n　私は中学校でバスケットボール部に入って、いろいろな大会に出てがんばりました。でも、勉強との両立がちゃんとできなくて、テストの点数が下がってしまったことがあって、そのとき先生にアドバイスをもらって計画を立てて勉強するようにしたら成績が上がったので、両立は大切だと思いました。\n　なので、高校では部活動も勉強も頑張りたいと思う。貴校の説明会で見れた先輩たちの姿にあこがれました。入学したら、自分で計画を立てて、どちらも全力で取り組みたいと思います。' });
+  return d;
+}
+function defaults(){ const d = sampleDoc(); return { docs:[d], cur:d.id, tab:'ck', me:'', org:'', bank:JSON.parse(JSON.stringify(BANK0)), longLen:60 }; }
+let S;
+function load(){
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
+  if (!S || !Array.isArray(S.docs)) S = defaults();
+  if (!S.docs.length){ const d = sampleDoc(); S.docs.push(d); S.cur = d.id; }
+  S.bank ||= JSON.parse(JSON.stringify(BANK0)); S.longLen ||= 60;
+}
+let warned = false;
+function save(){ const d = cur(); if (d) d.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ if (!warned){ warned = true; toast('この環境では保存できません。バックアップを書き出してください'); } } }
+const cur = () => S.docs.find(d => d.id === S.cur) || S.docs[0];
+
+/* ===== 自動チェック ===== */
+function sentences(text){
+  const out = []; const re = /[^。！？!?\n]+[。！？!?]*/g; let m;
+  while ((m = re.exec(text))){ const raw = m[0]; const lead = raw.length - raw.replace(/^[\s　]+/, '').length; const s = raw.trim(); if (s) out.push({ s, start:m.index + lead, end:m.index + lead + s.length }); }
+  return out;
+}
+const DESU = /(です|ます|でした|ました|ません|でしょう|ください|ましょう)[」』）)]*[。！？!?]?$/;
+const DA = /(である|であった|であろう|だ|だった|だろう|ない|なかった|た|る|う|い)[」』）)]*[。！？!?]?$/;
+function analyze(d){
+  const t = d.text || '', F = [];
+  const chars = t.replace(/[\s　]/g, '').length;
+  const paras = t.split(/\n+/).filter(p => p.trim());
+  let lines = 0; paras.forEach(p => { const body = p.replace(/^[\s　]+/, ''); lines += Math.ceil((body.length + 1) / 20) || 1; });
+  const S_ = sentences(t);
+  const metrics = { chars, paras:paras.length, sents:S_.length, lines, sheets:Math.round(lines / 20 * 10) / 10, avg: S_.length ? Math.round(chars / S_.length) : 0 };
+  // 字数
+  if (d.min && chars < d.min) F.push({ lv: chars < d.min * .9 ? 'ng' : 'warn', cat:'字数', msg:`指定字数（${d.min}字以上）に ${d.min - chars}字 足りません。${chars < d.min * .9 ? '9割未満は大きな減点や採点対象外になることがあります。' : ''}`, hits:[] });
+  if (d.max && chars > d.max) F.push({ lv:'ng', cat:'字数', msg:`指定字数（${d.max}字以内）を ${chars - d.max}字 超えています。`, hits:[] });
+  // 文体
+  const ds = S_.filter(x => DESU.test(x.s)), da = S_.filter(x => !DESU.test(x.s) && DA.test(x.s));
+  metrics.desu = ds.length; metrics.da = da.length;
+  if (ds.length && da.length){ const minor = ds.length >= da.length ? da : ds; F.push({ lv:'ng', cat:'文体', msg:`「です・ます」${ds.length}文と「だ・である」${da.length}文が混ざっています。少ない方（${ds.length >= da.length ? 'だ・である' : 'です・ます'}）を直しましょう。`, hits:minor.map(x => ({ start:x.start, end:x.end, label:x.s.slice(-12) })) }); }
+  // 長い文
+  const long = S_.filter(x => x.s.length > S.longLen);
+  metrics.long = long.length;
+  if (long.length) F.push({ lv:'warn', cat:'長い文', msg:`${S.longLen}字を超える文が ${long.length}文 あります。二文に分けると読みやすくなります。`, hits:long.map(x => ({ start:x.start, end:x.end, label:`${x.s.length}字：${x.s.slice(0, 14)}…` })) });
+  const noComma = S_.filter(x => x.s.length > 40 && !/[、，,]/.test(x.s));
+  if (noComma.length) F.push({ lv:'info', cat:'読点', msg:'40字を超えて読点（、）が一つもない文があります。意味の切れ目に読点を打ちましょう。', hits:noComma.map(x => ({ start:x.start, end:x.end, label:x.s.slice(0, 14) + '…' })) });
+  // 話し言葉
+  const sp = [];
+  for (const [re, name, fix] of SPOKEN){ re.lastIndex = 0; let m; while ((m = re.exec(t))){ const st = m.index + m[1].length + (m[0].slice(m[1].length).length - m[0].slice(m[1].length).trimStart().length); sp.push({ start:st, end:st + m[2].length, label:`${m[2]} → ${fix}` }); if (!m[0].length) re.lastIndex++; } }
+  metrics.spoken = sp.length;
+  if (sp.length) F.push({ lv:'warn', cat:'話し言葉', msg:`話し言葉が ${sp.length}か所 あります。書き言葉に直しましょう。`, hits:sp.sort((a, b) => a.start - b.start) });
+  // ら抜き
+  const rn = []; RANUKI.lastIndex = 0; let m;
+  while ((m = RANUKI.exec(t))) rn.push({ start:m.index, end:m.index + m[0].length, label:`${m[0]} → ${m[1]}られ${m[2]}` });
+  if (rn.length) F.push({ lv:'ng', cat:'ら抜き', msg:`「ら抜き言葉」が ${rn.length}か所 あります。`, hits:rn });
+  // 抽象語
+  const ab = []; ABSTRACT.lastIndex = 0;
+  while ((m = ABSTRACT.exec(t))) ab.push({ start:m.index, end:m.index + m[0].length, label:m[0] });
+  metrics.abstract = ab.length;
+  if (ab.length) F.push({ lv:'warn', cat:'具体性', msg:`抽象的な言葉が ${ab.length}か所 あります。数字・場面・固有名詞に置きかえると説得力が増します。`, hits:ab });
+  // 思う
+  const om = []; const reO = /(と思います|と思う|と思いました|と思った|と考えます)/g;
+  while ((m = reO.exec(t))) om.push({ start:m.index, end:m.index + m[0].length, label:m[0] });
+  if (om.length >= 3) F.push({ lv:'info', cat:'文末', msg:`「〜と思う」が ${om.length}回 あります。主張は言い切る形にすると力強くなります。`, hits:om });
+  // 同じ文末の連続
+  const rep = [];
+  for (let i = 2; i < S_.length; i++){ const e = x => x.s.replace(/[。！？!?」』）)]+$/, '').slice(-2); if (e(S_[i]) === e(S_[i-1]) && e(S_[i]) === e(S_[i-2])) rep.push({ start:S_[i].start, end:S_[i].end, label:`「〜${e(S_[i])}。」が3文連続` }); }
+  if (rep.length) F.push({ lv:'info', cat:'文末', msg:'同じ文末が3文以上続いています。', hits:rep });
+  // 原稿用紙のルール（作文・小論文）
+  if (/作文|小論文/.test(d.kind)){
+    const noIndent = []; let pos = 0;
+    t.split('\n').forEach(line => { if (line.trim() && !/^[　 ]/.test(line) && !/^[「『]/.test(line)) noIndent.push({ start:pos, end:pos + Math.min(8, line.length), label:line.slice(0, 8) + '…' }); pos += line.length + 1; });
+    if (noIndent.length) F.push({ lv:'info', cat:'表記', msg:'段落の始めが1字下がっていません（原稿用紙のルール）。', hits:noIndent });
+    const hw = []; const reH = /[0-9A-Za-z]+/g; while ((m = reH.exec(t))) hw.push({ start:m.index, end:m.index + m[0].length, label:m[0] });
+    if (hw.length) F.push({ lv:'info', cat:'表記', msg:'半角の英数字があります。縦書きなら漢数字・全角が基本です（横書き指定なら問題ありません）。', hits:hw });
+    const ex = []; const reE = /[！？!?]/g; while ((m = reE.exec(t))) ex.push({ start:m.index, end:m.index + 1, label:m[0] });
+    if (ex.length && /小論文/.test(d.kind)) F.push({ lv:'warn', cat:'表記', msg:'小論文では「！」「？」は避けるのが一般的です。', hits:ex });
+  }
+  const order = { ng:0, warn:1, info:2 }; F.sort((a, b) => order[a.lv] - order[b.lv]);
+  metrics.issues = F.reduce((a, f) => a + Math.max(1, f.hits.length), 0);
+  return { F, metrics };
+}
+function marked(text, ranges, cls){
+  const rs = ranges.filter(r => r.end > r.start).sort((a, b) => a.start - b.start || b.end - a.end);
+  let out = '', p = 0;
+  for (const r of rs){ if (r.start < p) continue; out += esc(text.slice(p, r.start)) + `<mark class="${r.cls || cls || ''}">${esc(text.slice(r.start, r.end))}</mark>` + (r.after || ''); p = r.end; }
+  return out + esc(text.slice(p));
+}
+function commentMarked(d){
+  const rs = d.comments.map((c, i) => c.end > c.start && d.text.slice(c.start, c.end) === c.quote ? { start:c.start, end:c.end, cls:'cm', after:`<sup class="no">${CIRC(i+1)}</sup>` } : null).filter(Boolean);
+  return marked(d.text, rs);
+}
+const total = d => RUBRIC.reduce((a, r) => a + num(d.rub[r.k]), 0);
+const rated = d => RUBRIC.every(r => d.rub[r.k]);
+
+/* ===== 画面 ===== */
+function renderHeader(){
+  $('#series').textContent = PRODUCT.series + ' シリーズ';
+  $('#title').innerHTML = '<span class="pen">赤ペン</span>添削スタジオ' + (TRIAL ? '<span class="ed">体験版</span>' : '');
+  $('#docSel').innerHTML = S.docs.slice().sort((a, b) => b.updated - a.updated).map(d => `<option value="${d.id}"${d.id === S.cur ? ' selected' : ''}>${esc((d.client ? d.client + '：' : '') + d.title)}</option>`).join('');
+  const d = cur(), n = d.comments.length;
+  $('#tabs').innerHTML = TABS.map(([k, nm], i) => `<button type="button" data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><span class="n">${i+1}</span>${nm}${k === 'pen' && n ? `<span class="cnt">${n}</span>` : ''}</button>`).join('');
+  $('#foot').innerHTML = `${esc(PRODUCT.name)} ver.${esc(PRODUCT.ver)}（${TRIAL ? '体験版' : '製品版'}）｜© ${esc(PRODUCT.seller)}｜原稿データはこの端末のブラウザ内にだけ保存され、外部には送信されません。`;
+}
+function render(){
+  renderHeader();
+  const d = cur();
+  const v = { ms:vMs, ck:vCk, pen:vPen, ev:vEv, out:vOut, set:vSet }[S.tab] || vMs;
+  $('#main').innerHTML = (TRIAL ? `<div class="banner">体験版です。保存できる原稿は${TRIAL_MAX_DOCS}件まで、納品レポートに「体験版」の透かしが入ります。</div>` : '') + v(d);
+}
+function vMs(d){
+  return `
+  <section class="card">
+    <h2>依頼内容</h2>
+    <div class="grid2">
+      <label class="f"><span>依頼者名（生徒名）</span><input type="text" data-d="client" value="${esc(d.client)}"></label>
+      <label class="f"><span>原稿タイトル</span><input type="text" data-d="title" value="${esc(d.title)}"></label>
+      <label class="f"><span>種類</span><select data-d="kind">${KINDS.map(k => `<option${k === d.kind ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
+      <label class="f"><span>指定字数（下限）</span><input type="number" min="0" inputmode="numeric" data-d="min" value="${esc(d.min || '')}"></label>
+      <label class="f"><span>指定字数（上限）</span><input type="number" min="0" inputmode="numeric" data-d="max" value="${esc(d.max || '')}"></label>
+      <label class="f"><span>状態</span><select data-d="status">${['添削中','納品済','保留'].map(k => `<option${k === d.status ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
+    </div>
+    <label class="f"><span>設問・テーマ</span><textarea data-d="prompt" style="min-height:70px">${esc(d.prompt)}</textarea></label>
+  </section>
+  <section class="card">
+    <h2>原稿</h2>
+    <p class="lead">生徒の原稿を貼り付けます（段落は改行で区切ります）。入力すると自動チェックが更新されます。</p>
+    <textarea class="ms" data-d="text" placeholder="ここに原稿を貼り付け">${esc(d.text)}</textarea>
+    <p class="note" id="liveCount"></p>
+    <div class="row"><button class="btn" type="button" data-tab="ck">自動チェックへ</button>
+    ${d.text ? '<button class="btn sub" type="button" data-act="newVer">書き直し稿（第' + (d.history.length + 2) + '稿）を始める</button>' : ''}</div>
+    ${d.history.length ? `<p class="note">保存済みの稿：${d.history.length}件（「評価・総評」で伸びを比較できます）</p>` : ''}
+  </section>`;
+}
+function vCk(d){
+  if (!d.text.trim()) return `<section class="card"><h2>自動チェック</h2><p class="banner">「原稿」タブで原稿を貼り付けてください。</p></section>`;
+  const { F, metrics:M } = analyze(d);
+  const rangeOK = (!d.min || M.chars >= d.min) && (!d.max || M.chars <= d.max);
+  const allHits = F.flatMap(f => f.hits.map(h => ({ ...h, cls:f.lv === 'ng' ? 'ng' : '' })));
+  return `
+  <section class="card">
+    <h2>数値で見る原稿</h2>
+    <div class="kpis">
+      <div class="kpi ${d.min || d.max ? (rangeOK ? 'ok' : 'ng') : ''}"><span class="lab">文字数${d.min || d.max ? `（指定 ${d.min || ''}〜${d.max || ''}）` : ''}</span><span class="v">${M.chars}<small>字</small></span></div>
+      <div class="kpi"><span class="lab">原稿用紙（20×20）</span><span class="v">${M.lines}<small>行・約${M.sheets}枚</small></span></div>
+      <div class="kpi"><span class="lab">段落／文</span><span class="v">${M.paras}<small>段落</small> ${M.sents}<small>文</small></span></div>
+      <div class="kpi"><span class="lab">1文の平均</span><span class="v">${M.avg}<small>字</small></span></div>
+      <div class="kpi ${M.issues ? 'ng' : 'ok'}"><span class="lab">指摘の数</span><span class="v">${M.issues}<small>か所</small></span></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>指摘一覧</h2>
+    <p class="lead">指摘をタップすると、その部分に赤ペンコメントを付けられます。最終判断は添削者が行ってください。</p>
+    <div class="finds">${F.length ? F.map((f, fi) => `<div class="fd ${f.lv}"><div class="h"><span class="tag ${f.lv}">${{ng:'要修正',warn:'改善',info:'確認'}[f.lv]}</span>${esc(f.cat)}</div><div>${esc(f.msg)}</div>${f.hits.length ? `<div class="hits">${f.hits.slice(0, 30).map((h, hi) => `<button type="button" class="hit" data-act="hit2pen" data-f="${fi}" data-h="${hi}">${esc(h.label)} ＋赤ペン</button>`).join('')}</div>` : ''}</div>`).join('') : '<p class="note">機械的に見つかる問題はありませんでした。内容面（設問への対応・論理）を中心に添削しましょう。</p>'}</div>
+  </section>
+  <section class="card">
+    <h2>原稿（指摘箇所に色）</h2>
+    <div class="ms-view">${marked(d.text, allHits)}</div>
+  </section>`;
+}
+function vPen(d){
+  const bank = CATS.map(c => `<details${c === 'ほめる' ? ' open' : ''}><summary>${c}（${(S.bank[c] || []).length}）</summary><div class="chips">${(S.bank[c] || []).map((t, i) => `<button type="button" class="chip" data-act="useBank" data-c="${c}" data-i="${i}">${esc(t)}</button>`).join('')}</div></details>`).join('');
+  const list = d.comments.map((c, i) => `<div class="cmrow"><span class="no">${CIRC(i+1)}</span><div>${c.quote ? `<q>${esc(c.quote)}</q>` : '<q>全体へのコメント</q>'}<div><span class="cat">${esc(c.cat)}</span>${esc(c.body)}</div></div><div class="row"><button class="btn sm sub" type="button" data-act="upCm" data-i="${i}" aria-label="上へ">↑</button><button class="btn sm warn" type="button" data-act="delCm" data-i="${i}">削除</button></div></div>`).join('');
+  return `
+  <section class="card">
+    <h2>① 原稿の一部を選ぶ</h2>
+    <p class="lead">下の原稿でコメントを付けたい部分を指でなぞって選択します（選ばなければ「全体へのコメント」になります）。</p>
+    <textarea class="ms" id="penText" readonly style="min-height:220px">${esc(d.text)}</textarea>
+    <p class="note" id="selInfo">選択：なし</p>
+  </section>
+  <section class="card">
+    <h2>② コメントを書く</h2>
+    <div class="grid2"><label class="f"><span>分類</span><select id="cmCat">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label></div>
+    <label class="f"><span>コメント（定型文をタップすると入ります）</span><textarea id="cmBody" style="min-height:80px"></textarea></label>
+    <div class="row sticky" style="background:var(--panel);padding:8px;border-radius:10px"><button class="btn red" type="button" data-act="addCm">赤ペンを付ける</button><span class="note">選択した部分に番号付きでコメントします</span></div>
+    <div class="bank">${bank}</div>
+  </section>
+  <section class="card">
+    <h2>付けた赤ペン（${d.comments.length}）</h2>
+    ${d.comments.length ? `<div class="ms-view">${commentMarked(d)}</div><div class="cmts">${list}</div>` : '<p class="note">まだありません。</p>'}
+  </section>`;
+}
+function vEv(d){
+  const t = total(d), all = rated(d);
+  const rub = RUBRIC.map(r => `<div class="ri"><b>${r.name}</b><div class="opts">${r.d.map((x, i) => `<button type="button" data-act="rub" data-k="${r.k}" data-v="${i+1}" class="${d.rub[r.k] === i+1 ? 'on' : ''}"><b>${i+1}</b>${esc(x)}</button>`).join('')}</div></div>`).join('');
+  const cur_ = analyze(d).metrics;
+  const hist = d.history.length ? `<section class="card"><h2>書き直しによる伸び</h2><div class="tbl"><table><thead><tr><th>稿</th><th>日付</th><th>文字数</th><th>指摘</th><th>話し言葉</th><th>長い文</th><th>評価</th></tr></thead><tbody>${
+    [...d.history.map((h, i) => ({ ...h, name:`第${i+1}稿` })), { name:`第${d.history.length+1}稿（現在）`, at:Date.now(), metrics:cur_, total:all ? t : null }].map(h => `<tr><td>${h.name}</td><td>${jdate(new Date(h.at))}</td><td>${h.metrics.chars}</td><td>${h.metrics.issues}</td><td>${h.metrics.spoken}</td><td>${h.metrics.long}</td><td>${h.total ? GRADE(h.total) + '（' + h.total + '）' : '—'}</td></tr>`).join('')}</tbody></table></div><p class="note">数値が下がっていれば、指摘が減って原稿が良くなっています。</p></section>` : '';
+  return `
+  <section class="card">
+    <h2>評価（ルーブリック）</h2>
+    <div class="row"><span class="grade">${all ? GRADE(t) : '—'}</span><span>${t} / 20点${all ? '' : '（全項目を選ぶと判定）'}</span></div>
+    <div class="rub">${rub}</div>
+    <p class="note">A：17点以上／B：13点以上／C：9点以上／D：8点以下</p>
+  </section>
+  <section class="card">
+    <h2>総評</h2>
+    <label class="f"><span>よかった点</span><textarea data-d="good" style="min-height:80px">${esc(d.good)}</textarea></label>
+    <label class="f"><span>直すとよくなる点</span><textarea data-d="improve" style="min-height:80px">${esc(d.improve)}</textarea></label>
+    <label class="f"><span>次に書くときの課題（1〜2個）</span><textarea data-d="next" style="min-height:60px">${esc(d.next)}</textarea></label>
+    <label class="f"><span>書き直し例（模範の一部など・任意）</span><textarea data-d="rewrite" style="font-family:var(--fm);min-height:120px">${esc(d.rewrite)}</textarea></label>
+    <button class="btn sub" type="button" data-act="autoSum">指摘から総評の下書きを作る</button>
+  </section>${hist}`;
+}
+function vOut(d){
+  return `
+  <section class="card">
+    <h2>納品</h2>
+    <p class="lead">赤ペン付き原稿・評価・総評を A4 にまとめて印刷／PDF保存できます。オンライン添削サービスでは、テキスト版をそのまま貼り付けて納品できます。</p>
+    <div class="row"><button class="btn red" type="button" data-act="print">印刷・PDFで保存</button><button class="btn sub" type="button" data-act="copyOut">テキストでコピー</button><button class="btn sub" type="button" data-act="done">「納品済」にする</button></div>
+    <p class="note">iPhoneは共有メニューの「プリント」→ プレビューを2本指で広げると PDF にできます。添削者名は「一覧・設定」で入れられます。</p>
+  </section>
+  <section class="card"><h2>テキスト版プレビュー</h2><div class="ms-view" style="font-family:var(--f);font-size:14px;line-height:1.8">${esc(outText(d))}</div></section>`;
+}
+function vSet(){
+  const rows = S.docs.slice().sort((a, b) => b.updated - a.updated).map(d => `<tr><td class="l">${esc(d.client || '—')}</td><td class="l">${esc(d.title)}</td><td>${esc(d.kind)}</td><td>${esc(d.status)}</td><td>${jdate(new Date(d.updated))}</td><td><button class="btn sm sub" type="button" data-act="open" data-id="${d.id}">開く</button></td></tr>`).join('');
+  return `
+  <section class="card">
+    <h2>原稿の一覧（${S.docs.length}件）</h2>
+    <div class="tbl"><table><thead><tr><th class="l">依頼者</th><th class="l">タイトル</th><th>種類</th><th>状態</th><th>更新</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="row"><button class="btn warn sm" type="button" data-act="delDoc">表示中の原稿を削除</button></div>
+  </section>
+  <section class="card">
+    <h2>添削者の情報</h2>
+    <div class="grid2">
+      <label class="f"><span>添削者名</span><input type="text" data-root="me" value="${esc(S.me)}"></label>
+      <label class="f"><span>教室名・屋号</span><input type="text" data-root="org" value="${esc(S.org)}"></label>
+      <label class="f"><span>「長い文」とみなす字数</span><input type="number" min="30" max="150" data-root="longLen" value="${esc(S.longLen)}"></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>コメントの定型文</h2>
+    <p class="lead">1行に1つずつ書きます。よく使う言い回しを登録すると、添削時間が大きく短くなります。</p>
+    ${CATS.map(c => `<label class="f"><span>${c}</span><textarea data-bank="${c}" style="min-height:90px">${esc((S.bank[c] || []).join('\n'))}</textarea></label>`).join('')}
+    <button class="btn sub sm" type="button" data-act="bankReset">定型文を最初の状態に戻す</button>
+  </section>
+  <section class="card">
+    <h2>バックアップ</h2>
+    <p class="lead">データはこの端末のブラウザにだけ保存されています。定期的に書き出してください。</p>
+    <div class="row"><button class="btn" type="button" data-act="export">バックアップを書き出す</button>
+      <label class="btn sub" style="display:inline-grid;place-items:center">読み込む<input type="file" accept="application/json,.json" data-act="import" hidden></label>
+      <button class="btn warn" type="button" data-act="reset">すべて初期化</button></div>
+  </section>
+  <section class="card">
+    <h2>ご利用条件</h2>
+    <ul class="note" style="padding-left:1.2em;margin:0">
+      <li>本ソフトの著作権は販売者（${esc(PRODUCT.seller)}）に帰属します。1ライセンスにつき1名の添削者（または1教室）が、台数の制限なく利用できます。</li>
+      <li>本ソフトで作成した添削結果・レポートは、ご自身の指導やサービスで自由に使えます（商用可）。</li>
+      <li>本ファイルの再配布・転売・改変版の配布はできません。</li>
+      <li>自動チェックは機械的な目安です。正誤の最終判断は添削者が行ってください。</li>
+      <li>原稿データは端末内にのみ保存され、販売者を含む外部へ送信されることはありません。お問い合わせ：${esc(PRODUCT.contact)}</li>
+    </ul>
+  </section>`;
+}
+
+/* ===== 納品物 ===== */
+function outText(d){
+  const { metrics:M } = analyze(d), t = total(d), all = rated(d);
+  const L = [`【添削結果】${d.client ? d.client + ' さん' : ''}「${d.title}」`, `種類：${d.kind}／文字数：${M.chars}字${d.min || d.max ? `（指定 ${d.min || ''}〜${d.max || ''}字）` : ''}`];
+  if (all) L.push(`総合評価：${GRADE(t)}（${t}/20点）`, ...RUBRIC.map(r => `・${r.name}：${d.rub[r.k]}／4　${r.d[d.rub[r.k]-1]}`));
+  if (d.comments.length){ L.push('', '■赤ペンコメント'); d.comments.forEach((c, i) => L.push(`${CIRC(i+1)}${c.quote ? `「${c.quote}」` : '（全体）'}\n　→ ${c.body}`)); }
+  if (d.good) L.push('', '■よかった点', d.good);
+  if (d.improve) L.push('', '■直すとよくなる点', d.improve);
+  if (d.next) L.push('', '■次に書くときの課題', d.next);
+  if (d.rewrite) L.push('', '■書き直し例', d.rewrite);
+  if (S.me) L.push('', `添削：${S.me}${S.org ? '（' + S.org + '）' : ''}`);
+  return L.join('\n');
+}
+function buildPrint(d){
+  const { metrics:M } = analyze(d), t = total(d), all = rated(d);
+  const cm = d.comments.map((c, i) => `<tr><td class="c-no">${CIRC(i+1)}</td><td style="width:35%">${c.quote ? esc(c.quote) : '（全体）'}</td><td>${esc(c.body)}</td></tr>`).join('');
+  const rub = RUBRIC.map(r => `<tr><th style="text-align:left">${r.name}</th>${[1,2,3,4].map(v => `<td style="text-align:center">${d.rub[r.k] === v ? '●' : ''}</td>`).join('')}<td>${d.rub[r.k] ? esc(r.d[d.rub[r.k]-1]) : ''}</td></tr>`).join('');
+  return `<div class="rp">${TRIAL ? '<div class="wm">体験版</div>' : ''}
+    <div class="meta"><span>${esc(S.org || '')}${S.me ? '　添削：' + esc(S.me) : ''}</span><span>${jdate(new Date())}</span></div>
+    <h1>${d.client ? esc(d.client) + ' さん　' : ''}添削結果「${esc(d.title)}」</h1>
+    <div>種類：${esc(d.kind)}　文字数：${M.chars}字${d.min || d.max ? `（指定 ${d.min || ''}〜${d.max || ''}字）` : ''}　${all ? `総合評価：<span class="grade">${GRADE(t)}</span>（${t}/20点）` : ''}</div>
+    ${d.prompt ? `<h2>設問</h2><div class="box">${esc(d.prompt)}</div>` : ''}
+    <h2>赤ペン原稿</h2><div class="ms">${commentMarked(d).replace(/class="no"/g, '')}</div>
+    ${cm ? `<h2>コメント</h2><table>${cm}</table>` : ''}
+    ${all ? `<h2>評価</h2><table><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>コメント</th></tr>${rub}</table>` : ''}
+    ${d.good ? `<h2>よかった点</h2><div class="box">${esc(d.good)}</div>` : ''}
+    ${d.improve ? `<h2>直すとよくなる点</h2><div class="box">${esc(d.improve)}</div>` : ''}
+    ${d.next ? `<h2>次に書くときの課題</h2><div class="box">${esc(d.next)}</div>` : ''}
+    ${d.rewrite ? `<h2>書き直し例</h2><div class="box" style="font-family:'BIZ UDPMincho','Hiragino Mincho ProN','Yu Mincho',serif">${esc(d.rewrite)}</div>` : ''}
+    <p class="disc">（${esc(PRODUCT.name)}で作成）</p></div>`;
+}
+function autoSummary(d){
+  const { F, metrics:M } = analyze(d);
+  const good = [], imp = [], nx = [];
+  if (M.paras >= 3) good.push('段落を分けて、内容ごとに整理して書けています。');
+  if (!F.some(f => f.cat === '文体')) good.push('文体（です・ます／だ・である）が統一されています。');
+  if (!F.some(f => f.cat === '字数')) good.push('指定の字数を守れています。');
+  if (M.avg && M.avg <= 45) good.push('一文の長さがちょうどよく、読みやすい文章です。');
+  const by = c => F.find(f => f.cat === c);
+  if (by('字数')) { imp.push(by('字数').msg); nx.push('書く前に構成メモを作り、字数配分を決めてから書く'); }
+  if (by('文体')) { imp.push('文体が混ざっています。どちらかに統一しましょう。'); nx.push('文末を「です・ます」か「だ・である」のどちらかにそろえる'); }
+  if (by('話し言葉')) { imp.push(`話し言葉が${by('話し言葉').hits.length}か所あります（例：${by('話し言葉').hits[0].label}）。`); nx.push('書き終えたら、話し言葉がないか読み直す'); }
+  if (by('長い文')) { imp.push(`長い文が${by('長い文').hits.length}文あります。「〜て、〜て」と続けず、二文に分けましょう。`); nx.push('一文は40〜60字を目安に区切る'); }
+  if (by('具体性')) { imp.push('「いろいろ」「頑張った」などの言葉を、具体的な場面や数字に置きかえると説得力が増します。'); nx.push('体験は「いつ・どこで・何を・どうなった」で書く'); }
+  if (by('ら抜き')) imp.push('ら抜き言葉を直しましょう（例：' + by('ら抜き').hits[0].label + '）。');
+  d.good ||= good.join('\n'); d.improve ||= imp.join('\n'); d.next ||= nx.slice(0, 2).map(x => '・' + x).join('\n');
+}
+
+/* ===== 操作 ===== */
+function copyText(t){ if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(() => toast('コピーしました'), () => fb(t)); else fb(t); }
+function fb(t){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('コピーしました'); } catch(e){ toast('コピーできませんでした'); } a.remove(); }
+function download(name, text){ const u = URL.createObjectURL(new Blob([text], { type:'application/json' })); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+let sel = { start:0, end:0 };
+function readSel(){ const ta = $('#penText'); if (!ta) return; sel = { start:ta.selectionStart, end:ta.selectionEnd }; const q = cur().text.slice(sel.start, sel.end); $('#selInfo').textContent = q ? `選択：「${q.length > 30 ? q.slice(0, 30) + '…' : q}」` : '選択：なし（全体へのコメント）'; }
+document.addEventListener('selectionchange', () => { if (document.activeElement?.id === 'penText') readSel(); });
+document.addEventListener('mouseup', e => { if (e.target.id === 'penText') readSel(); });
+document.addEventListener('keyup', e => { if (e.target.id === 'penText') readSel(); });
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
+  if (t.dataset.tab){ S.tab = t.dataset.tab; save(); render(); window.scrollTo(0, 0); return; }
+  const d = cur(), a = t.dataset.act;
+  if (a === 'useBank'){ $('#cmBody').value = S.bank[t.dataset.c][+t.dataset.i]; $('#cmCat').value = t.dataset.c; $('#cmBody').focus({ preventScroll:true }); toast('定型文を入れました'); }
+  else if (a === 'addCm'){
+    const body = $('#cmBody').value.trim(); if (!body){ toast('コメントを入力してください'); return; }
+    const q = d.text.slice(sel.start, sel.end);
+    d.comments.push({ id:uid(), start:q ? sel.start : 0, end:q ? sel.end : 0, quote:q, cat:$('#cmCat').value, body });
+    d.comments.sort((x, y) => (x.quote ? x.start : 1e9) - (y.quote ? y.start : 1e9));
+    sel = { start:0, end:0 }; save(); render(); toast('赤ペンを付けました');
+  }
+  else if (a === 'delCm'){ d.comments.splice(+t.dataset.i, 1); save(); render(); }
+  else if (a === 'upCm'){ const i = +t.dataset.i; if (i > 0){ [d.comments[i-1], d.comments[i]] = [d.comments[i], d.comments[i-1]]; save(); render(); } }
+  else if (a === 'hit2pen'){
+    const f = analyze(d).F[+t.dataset.f], h = f.hits[+t.dataset.h];
+    const cat = { '文体':'表現','長い文':'表現','読点':'表現','話し言葉':'表現','ら抜き':'表記','具体性':'具体性','文末':'表現','表記':'表記','字数':'構成' }[f.cat] || '表現';
+    const body = h.label.includes('→') ? `「${h.label.split('→')[0].trim()}」は「${h.label.split('→')[1].trim()}」に直しましょう。` : f.msg;
+    d.comments.push({ id:uid(), start:h.start, end:h.end, quote:d.text.slice(h.start, h.end), cat, body });
+    d.comments.sort((x, y) => (x.quote ? x.start : 1e9) - (y.quote ? y.start : 1e9));
+    save(); renderHeader(); t.disabled = true; t.textContent = '✓ 赤ペンに追加済み'; toast('赤ペンに追加しました');
+  }
+  else if (a === 'rub'){ d.rub[t.dataset.k] = +t.dataset.v; save(); render(); }
+  else if (a === 'autoSum'){ autoSummary(d); save(); render(); toast('空欄に下書きを入れました（編集してください）'); }
+  else if (a === 'print'){ $('#print').innerHTML = buildPrint(d); setTimeout(() => window.print(), 50); }
+  else if (a === 'copyOut') copyText(outText(d));
+  else if (a === 'done'){ d.status = '納品済'; save(); render(); toast('納品済にしました'); }
+  else if (a === 'newVer'){
+    if (!confirm('今の原稿と評価を記録し、書き直した原稿（次の稿）を貼り付けられるようにします。赤ペンコメントは新しい稿では空になります。')) return;
+    d.history.push({ at:Date.now(), text:d.text, metrics:analyze(d).metrics, total:rated(d) ? total(d) : null });
+    d.text = ''; d.comments = []; d.rub = {}; d.good = d.improve = d.rewrite = ''; d.title = d.title.replace(/第\d+稿/, '') + `第${d.history.length + 1}稿`; d.status = '添削中';
+    save(); render(); toast('新しい稿を始めました');
+  }
+  else if (a === 'open'){ S.cur = t.dataset.id; S.tab = 'ms'; save(); render(); }
+  else if (a === 'delDoc'){ if (S.docs.length <= 1){ toast('原稿が1件のときは削除できません'); return; } if (!confirm(`「${d.title}」を削除しますか？`)) return; S.docs = S.docs.filter(x => x.id !== d.id); S.cur = S.docs[0].id; save(); render(); }
+  else if (a === 'bankReset'){ if (!confirm('定型文を最初の状態に戻しますか？')) return; S.bank = JSON.parse(JSON.stringify(BANK0)); save(); render(); }
+  else if (a === 'export') download(`赤ペン添削スタジオ_バックアップ_${ymd(new Date())}.json`, JSON.stringify({ app:KEY, ver:PRODUCT.ver, data:S }));
+  else if (a === 'reset'){ if (!confirm('すべてのデータを消して初期状態に戻しますか？（元に戻せません）')) return; S = defaults(); save(); render(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target, d = cur();
+  if (el.id === 'docSel'){ S.cur = el.value; save(); render(); return; }
+  if (el.dataset.act === 'import'){
+    const f = el.files[0]; if (!f) return;
+    f.text().then(t => { const j = JSON.parse(t); const x = j.data || j; if (!Array.isArray(x.docs)) throw 0; if (TRIAL) x.docs = x.docs.slice(0, TRIAL_MAX_DOCS); S = x; S.cur = S.docs[0]?.id; load(); save(); render(); toast('読み込みました'); }).catch(() => toast('このファイルは読み込めません'));
+    return;
+  }
+  if (el.dataset.d){ const k = el.dataset.d; d[k] = el.type === 'number' ? num(el.value) : el.value; if (k === 'text') d.comments = d.comments.filter(c => !c.quote || d.text.slice(c.start, c.end) === c.quote); save(); if (el.tagName !== 'TEXTAREA') render(); return; }
+  if (el.dataset.root){ S[el.dataset.root] = el.type === 'number' ? num(el.value, 60) : el.value; save(); return; }
+  if (el.dataset.bank){ S.bank[el.dataset.bank] = el.value.split('\n').map(x => x.trim()).filter(Boolean); save(); return; }
+});
+document.addEventListener('input', e => {
+  const el = e.target; if (el.tagName !== 'TEXTAREA' || !el.dataset.d) return;
+  cur()[el.dataset.d] = el.value; save();
+  if (el.dataset.d === 'text'){ const n = el.value.replace(/[\s　]/g, '').length; const lc = $('#liveCount'); if (lc) lc.textContent = `${n}字`; }
+});
+$('#newDoc').addEventListener('click', () => {
+  if (TRIAL && S.docs.length >= TRIAL_MAX_DOCS){ toast(`体験版は原稿${TRIAL_MAX_DOCS}件までです`); return; }
+  const d = newDoc(); S.docs.push(d); S.cur = d.id; S.tab = 'ms'; save(); render();
+});
+window.addEventListener('afterprint', () => { $('#print').innerHTML = ''; });
+load(); render();
+const lc = $('#liveCount'); if (lc) lc.textContent = `${cur().text.replace(/[\s　]/g, '').length}字`;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+__pycache__/
+print/_quiz.typ
+print/*.pdf
+!print/sample/*.pdf
